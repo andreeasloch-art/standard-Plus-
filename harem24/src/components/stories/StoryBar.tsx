@@ -8,8 +8,8 @@ import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { ProfileVisual } from "../ProfileVisual";
 
-const RAINBOW = "conic-gradient(from 210deg, #ff2e88, #8b5cf6, #e8c27a, #ff2e88)";
-const GOLD = "conic-gradient(from 210deg, #f6e2b5, #e8c27a, #b07a2c, #f6e2b5)";
+const RAINBOW = "conic-gradient(from 210deg, #e91e63, #ff7aa8, #f06292, #e91e63)";
+const GOLD = "conic-gradient(from 210deg, #f0d48f, #d4a64a, #b8872f, #f0d48f)";
 
 /** Instagram-artige Story-Leiste: Highlights → Harem24-Auswahl → Favoriten */
 export function StoryBar() {
@@ -37,7 +37,7 @@ export function StoryBar() {
               aria-label={`Story von ${p.displayName}${ring === "highlight" ? " (Empfohlen)" : ""}${unseen ? ", neu" : ""}`}
             >
               <span
-                className={cn("relative grid h-[4.25rem] w-[4.25rem] place-items-center rounded-full p-[3px] transition duration-200 group-hover:scale-105 sm:h-[4.75rem] sm:w-[4.75rem]", !bg && "bg-ink/20", ring === "highlight" && !unseen && "opacity-60")}
+                className={cn("relative grid h-[4.25rem] w-[4.25rem] place-items-center rounded-full p-[3px] transition duration-200 group-hover:scale-105 sm:h-[4.75rem] sm:w-[4.75rem]", !bg && "bg-[#e3d5dc]", ring === "highlight" && !unseen && "opacity-60")}
                 style={bg ? { background: bg } : undefined}
               >
                 <span className="block h-full w-full rounded-full bg-base p-[2.5px]">
@@ -46,7 +46,7 @@ export function StoryBar() {
                   </span>
                 </span>
                 {ring === "highlight" && (
-                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-champagne px-1.5 py-px text-[8px] font-bold uppercase tracking-wider text-black">Empfohlen</span>
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-champagne px-1.5 py-px text-[8px] font-bold uppercase tracking-wider text-[#2b2b2b] shadow-sm">Empfohlen</span>
                 )}
                 {p.status === "live" && ring !== "highlight" && (
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-md bg-magenta px-1.5 text-[8px] font-bold uppercase text-white">Live</span>

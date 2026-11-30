@@ -74,6 +74,7 @@ function prices(seed: Seed): PriceItem[] {
 }
 
 function reviews(i: number): Review[] {
+  if (i % 5 === 4) return [];
   return Array.from({ length: 2 + (i % 3) }, (_, k) => ({
     id: `r${i}-${k}`,
     author: ["Thomas", "M.", "Anonym", "Jan K.", "Sebastian"][(i + k) % 5],
@@ -91,6 +92,9 @@ function slugify(s: string) {
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-");
 }
+
+const NEW_IDX = [7, 10, 12];
+const ORIGINS = ["Italien", "Deutschland", "Deutschland", "Rumänien", "Spanien", "Ukraine", "Frankreich", "Deutschland", "Italien", "Österreich", "Polen", "Deutschland", "Ukraine", "Frankreich", "Deutschland", "Deutschland"];
 
 export const DEMO_PROFILES: Profile[] = seeds.map((s, i) => ({
   id: `p${i + 1}`,
@@ -125,6 +129,11 @@ export const DEMO_PROFILES: Profile[] = seeds.map((s, i) => ({
   galleryCount: 6,
   lockedCount: 3 + (i % 4),
   reviews: reviews(i),
+  joinedAt: new Date(Date.now() - (NEW_IDX.includes(i) ? 3 + i % 5 : 40 + i * 9) * 864e5).toISOString(),
+  hasVideo: i % 3 !== 1,
+  independent: i % 3 !== 2,
+  origin: ORIGINS[i] ?? "Deutschland",
+  travelRange: s.offers.includes("travel") ? (i % 2 ? "weltweit" : "europa") : i % 2 ? "deutschland" : "lokal",
   isDemo: true,
 }));
 

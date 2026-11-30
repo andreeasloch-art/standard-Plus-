@@ -14,6 +14,7 @@ import {
   type LocationType,
 } from "./bookings";
 import { getProduct, subscriptionTokens, type ProductKind } from "./shop";
+import { DEFAULT_HOME_FILTERS, type HomeFilters } from "./filters";
 import { BOOST_PACKAGES, type Boost, type BoostAudience, type BoostKind } from "./boost";
 import type {
   ChatMessage,
@@ -145,6 +146,11 @@ type SpendResult = { ok: true } | { ok: false; reason: "insufficient" | "auth" }
 interface State {
   theme: "light" | "dark";
   setTheme: (t: "light" | "dark") => void;
+  lang: "de" | "en";
+  setLang: (l: "de" | "en") => void;
+  homeFilters: HomeFilters;
+  setHomeFilters: (f: Partial<HomeFilters>) => void;
+  resetHomeFilters: () => void;
   ageVerified: boolean;
   ageVerifiedVia?: string;
   user: User | null;
@@ -250,8 +256,13 @@ function seedConversation(profileId: string, matched: boolean): Conversation {
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
-      theme: "dark",
+      theme: "light",
       setTheme: (theme) => set({ theme }),
+      lang: "de",
+      setLang: (lang) => set({ lang }),
+      homeFilters: DEFAULT_HOME_FILTERS,
+      setHomeFilters: (f) => set((s) => ({ homeFilters: { ...s.homeFilters, ...f } })),
+      resetHomeFilters: () => set((s) => ({ homeFilters: { ...DEFAULT_HOME_FILTERS, country: s.homeFilters.country, city: s.homeFilters.city } })),
       ageVerified: false,
       user: null,
       balance: 0,
@@ -708,7 +719,7 @@ export const useStore = create<State>()(
       // Neue Felder in verschachtelten Objekten (z. B. provider.services) mit Defaults auffüllen
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<State>;
-        return { ...current, ...p, provider: { ...current.provider, ...(p.provider ?? {}), services: { ...current.provider.services, ...(p.provider?.services ?? {}) } } };
+        return { ...current, ...p, homeFilters: { ...current.homeFilters, ...(p.homeFilters ?? {}) }, provider: { ...current.provider, ...(p.provider ?? {}), services: { ...current.provider.services, ...(p.provider?.services ?? {}) } } };
       },
       // Medien-Blob-URLs nicht persistieren (sie sind nach Reload ungültig).
       partialize: (s) => ({

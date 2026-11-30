@@ -10,6 +10,7 @@ import { LiveRoomSheet } from "./LiveRoomSheet";
 import { MatchSheet, ReportSheet, SearchSheet, SubscribeSheet, SwipeSheet, WalletSheet } from "./MiscSheets";
 import { DashPanelSheet } from "./DashPanels";
 import { StoryViewer } from "../stories/StoryViewer";
+import { FilterSheet, LocationSheet } from "./HomeSheets";
 
 export function SheetHost() {
   const stack = useUI((s) => s.stack);
@@ -62,6 +63,10 @@ export function SheetHost() {
             return <SwipeSheet key={k} depth={i} />;
           case "report":
             return <ReportSheet key={k} id={s.id} />;
+          case "location":
+            return <LocationSheet key={k} depth={i} />;
+          case "filters":
+            return <FilterSheet key={k} depth={i} />;
           case "story":
             return <StoryViewer key={k} order={s.order} index={s.index} depth={i} sid={s.sid} />;
           case "dash":

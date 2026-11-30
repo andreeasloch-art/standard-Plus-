@@ -33,15 +33,15 @@ export function ProfileVisual({
       <div
         className={cn("absolute inset-[-10%]", animated && "preview-anim", blurred && "blur-2xl scale-110")}
         style={{
-          background: `radial-gradient(60% 50% at ${30 + variant * 9}% ${25 + (variant % 3) * 12}%, hsl(${h} 85% 62% / .85), transparent 70%),
-            radial-gradient(55% 60% at 75% 80%, hsl(${h2} 80% 45% / .8), transparent 70%),
-            linear-gradient(160deg, hsl(${h} 45% 18%), #0d0611 85%)`,
+          background: `radial-gradient(60% 50% at ${30 + variant * 9}% ${25 + (variant % 3) * 12}%, hsl(${h} 85% 78% / .9), transparent 70%),
+            radial-gradient(55% 60% at 75% 80%, hsl(${h2} 70% 62% / .75), transparent 70%),
+            linear-gradient(160deg, hsl(${h} 55% 90%), hsl(${h2} 35% 70%) 90%)`,
         }}
       />
       {/* stilisierte Silhouette */}
       <svg
         viewBox="0 0 100 133"
-        className={cn("absolute inset-x-0 bottom-0 h-[82%] w-full opacity-60 mix-blend-soft-light", blurred && "blur-xl")}
+        className={cn("absolute inset-x-0 bottom-0 h-[82%] w-full opacity-70 mix-blend-soft-light", blurred && "blur-xl")}
         preserveAspectRatio="xMidYMax meet"
         aria-hidden
       >
@@ -50,7 +50,7 @@ export function ProfileVisual({
       </svg>
       <span
         className={cn(
-          "absolute left-3 top-2 font-serif text-5xl italic text-white/15 select-none",
+          "absolute left-3 top-2 font-serif text-5xl italic text-white/30 select-none",
           blurred && "blur-md",
         )}
       >

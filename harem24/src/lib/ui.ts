@@ -17,7 +17,9 @@ export type SheetSpec =
   | { t: "report"; id: string }
   | { t: "subscribe"; id: string }
   | { t: "dash"; panel: DashPanel }
-  | { t: "story"; order: string[]; index: number };
+  | { t: "story"; order: string[]; index: number }
+  | { t: "location" }
+  | { t: "filters" };
 
 interface UIState {
   stack: (SheetSpec & { sid: number })[];

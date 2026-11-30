@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
-export type SheetVariant = "center" | "panel" | "full";
+export type SheetVariant = "center" | "panel" | "panel-left" | "full";
 
 function useIsMobile() {
   const [m, setM] = useState(false);
@@ -83,7 +83,8 @@ export function Sheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [depth, requestClose, onClose]);
 
-  const bottomSheet = mobile && variant !== "full";
+  const left = variant === "panel-left";
+  const bottomSheet = mobile && variant !== "full" && !left;
   const panel = !mobile && variant === "panel";
 
   const onDown = (e: React.PointerEvent) => {
@@ -108,12 +109,13 @@ export function Sheet({
   let transform: string;
   if (bottomSheet) transform = shown ? `translateY(${drag}px)` : "translateY(100%)";
   else if (panel) transform = shown ? "translateX(0)" : "translateX(100%)";
+  else if (left) transform = shown ? "translateX(0)" : "translateX(-100%)";
   else transform = shown ? `translateY(${drag}px) scale(1)` : "translateY(8px) scale(0.96)";
 
   return (
     <div className="fixed inset-0" style={{ zIndex: 70 + depth * 2 }} role="presentation">
       <div
-        className={cn("absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-200", shown ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 bg-[#2b2b2b]/35 backdrop-blur-[2px] transition-opacity duration-200", shown ? "opacity-100" : "opacity-0")}
         onClick={requestClose}
         aria-hidden
       />
@@ -122,13 +124,14 @@ export function Sheet({
         aria-modal
         aria-label={label ?? (typeof title === "string" ? title : undefined)}
         className={cn(
-          "glass absolute flex flex-col overflow-hidden shadow-2xl transition-[transform,opacity] ease-out",
+          "popup absolute flex flex-col overflow-hidden transition-[transform,opacity] ease-out",
           dragging ? "duration-0" : "duration-200",
           shown ? "opacity-100" : "opacity-0",
-          bottomSheet && "inset-x-0 bottom-0 max-h-[94dvh] rounded-t-3xl pb-[env(safe-area-inset-bottom)]",
-          panel && "inset-y-0 right-0 w-[min(620px,100vw)] rounded-l-3xl",
-          !bottomSheet && !panel && variant === "center" && cn("left-1/2 top-1/2 max-h-[90dvh] w-[calc(100vw-2rem)] rounded-3xl", SIZES[size]),
-          variant === "full" && "inset-0 sm:inset-3 sm:rounded-3xl",
+          bottomSheet && "inset-x-0 bottom-0 max-h-[94dvh] rounded-t-2xl pb-[env(safe-area-inset-bottom)]",
+          panel && "inset-y-0 right-0 w-[min(620px,100vw)] rounded-l-2xl",
+          left && "inset-y-0 left-0 w-[min(400px,88vw)] rounded-r-2xl",
+          !bottomSheet && !panel && variant === "center" && cn("left-1/2 top-1/2 max-h-[90dvh] w-[calc(100vw-2rem)] rounded-2xl", SIZES[size]),
+          variant === "full" && "inset-0 sm:inset-3 sm:rounded-2xl",
         )}
         style={!bottomSheet && !panel && variant === "center" ? { transform: `translate(-50%, -50%) ${transform}` } : { transform }}
       >
@@ -144,13 +147,13 @@ export function Sheet({
           <button
             onClick={requestClose}
             aria-label="Schließen"
-            className="glass absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-full transition hover:scale-105"
+            className="absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-full border border-line bg-white text-ink shadow-sm transition hover:scale-105"
           >
             <X className="h-4 w-4" />
           </button>
         )}
         <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", bodyClassName ?? "px-5 pb-5")}>{children}</div>
-        {footer && <div className="border-t border-line bg-base-2/80 px-4 py-3 backdrop-blur">{footer}</div>}
+        {footer && <div className="border-t border-line bg-white px-4 py-3">{footer}</div>}
       </div>
     </div>
   );

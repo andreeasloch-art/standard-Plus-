@@ -68,6 +68,13 @@ export interface Profile {
   galleryCount: number;
   lockedCount: number;
   reviews: Review[];
+  /** Mitglied seit (für „Neu“) */
+  joinedAt: string;
+  hasVideo: boolean;
+  /** unabhängig (ohne Agentur) */
+  independent: boolean;
+  origin: string;
+  travelRange: "lokal" | "deutschland" | "europa" | "weltweit";
   /** Demo-Datensatz – in Produktion kommen Profile ausschließlich aus verifizierten Accounts. */
   isDemo: true;
 }

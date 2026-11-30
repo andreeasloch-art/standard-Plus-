@@ -172,7 +172,7 @@ function About({ profile, onService, subscribed }: { profile: Profile; onService
   const unblock = useStore((s) => s.unblock);
   const open = useUI((s) => s.open);
   const reviews = [...userReviews.filter((r) => r.profileId === profile.id), ...profile.reviews];
-  const avg = reviews.reduce((a, r) => a + r.rating, 0) / reviews.length;
+  const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
   const facts = [
     ["Größe", `${profile.looks.heightCm} cm`],
     ["Figur", profile.looks.figure],
@@ -202,7 +202,7 @@ function About({ profile, onService, subscribed }: { profile: Profile; onService
       </div>
       <div>
         <h3 className="mb-2 flex items-center gap-2 font-serif text-lg">
-          Bewertungen <span className="flex items-center gap-1 font-sans text-sm text-muted"><Star className="h-4 w-4 fill-gold text-gold" /> {avg.toFixed(1)} ({reviews.length})</span>
+          Bewertungen <span className="flex items-center gap-1 font-sans text-sm text-muted"><Star className="h-4 w-4 fill-gold text-gold" /> {reviews.length ? `${avg.toFixed(1)} (${reviews.length})` : "noch keine"}</span>
         </h3>
         <div className="space-y-2">
           {reviews.slice(0, 3).map((r) => (

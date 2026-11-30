@@ -1,52 +1,52 @@
 @import "tailwindcss";
 
 @theme {
-  /* Hell (Standard) – Champagner-Weiß mit Aubergine */
-  --color-base: #fbf6f9;
-  --color-base-2: #ffffff;
-  --color-base-3: #f5ecf2;
-  --color-line: #ebdde6;
-  --color-magenta: #e0177a;
-  --color-gold: #a0701f;
-  --color-champagne: #e8c27a;
-  --color-violet: #7c3aed;
-  --color-ink: #1e0f24;
-  --color-muted: #6f5a79;
-  /* Status-Akzente: auf hellem Grund dunkler, im Dark Mode pastell */
-  --color-emerald-200: #047857;
-  --color-emerald-300: #047857;
-  --color-emerald-400: #059669;
+  /* Nur hell: Weiß, Zartrosa-Creme, Pink, helles Gold */
+  --color-base: #ffffff;
+  --color-base-2: #fff5f8;
+  --color-base-3: #fdeaf1;
+  --color-line: #f0e4e9;
+  --color-magenta: #e91e63;
+  --color-violet: #ad1457;
+  --color-champagne: #d4a64a; /* Gold-Flächen: VIP, Gesponsert, Boost */
+  --color-gold: #a57a22; /* Gold als Schrift – auf Weiß lesbar */
+  --color-online: #22c55e;
+  --color-ink: #2b2b2b;
+  --color-muted: #8a8a8a;
+  --color-emerald-200: #15803d;
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #22c55e;
   --color-sky-300: #0369a1;
-  --color-sky-400: #0284c7;
+  --color-sky-400: #0ea5e9;
   --color-red-300: #b91c1c;
   --color-red-400: #dc2626;
-  --color-violet-200: #6d28d9;
-  --color-violet-300: #6d28d9;
+  --color-violet-200: #ad1457;
+  --color-violet-300: #ad1457;
   --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
   --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  --radius-pop: 16px;
 }
 
-/* Dunkel – global per <html data-theme="dark"> oder lokal für Bild-Overlays */
+/* Nur für Text/Chips, die direkt auf Fotos liegen (dunkler Verlauf) – kein Dark Mode */
 [data-theme="dark"] {
-  --color-base: #0d0611;
-  --color-base-2: #150a1b;
-  --color-base-3: #1e1026;
-  --color-line: #2e1b38;
-  --color-magenta: #ff2e88;
-  --color-gold: #e8c27a;
-  --color-violet: #8b5cf6;
-  --color-ink: #f5eef8;
-  --color-muted: #a993b5;
-  --color-emerald-200: #a7f3d0;
-  --color-emerald-300: #6ee7b7;
-  --color-emerald-400: #34d399;
+  --color-base: #1a1a1a;
+  --color-base-2: #222222;
+  --color-base-3: #2b2b2b;
+  --color-line: #3a3a3a;
+  --color-magenta: #ff4d85;
+  --color-gold: #e6c47a;
+  --color-violet: #e91e63;
+  --color-ink: #ffffff;
+  --color-muted: #d4d4d4;
+  --color-emerald-200: #86efac;
+  --color-emerald-300: #86efac;
+  --color-emerald-400: #4ade80;
   --color-sky-300: #7dd3fc;
   --color-sky-400: #38bdf8;
   --color-red-300: #fca5a5;
   --color-red-400: #f87171;
-  --color-violet-200: #ddd6fe;
-  --color-violet-300: #c4b5fd;
-  color-scheme: dark;
+  --color-violet-200: #f9a8c4;
+  --color-violet-300: #f9a8c4;
 }
 
 :root {
@@ -77,10 +77,17 @@ body {
 @layer components {
   .glass {
     color: var(--color-ink);
-    background: color-mix(in srgb, var(--color-base-2) 72%, transparent);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    border: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+    background: color-mix(in srgb, #ffffff 88%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--color-line);
+  }
+  /* Pop-ups: weiß, weicher Schatten, 16 px */
+  .popup {
+    color: var(--color-ink);
+    background: #ffffff;
+    border: 1px solid var(--color-line);
+    box-shadow: 0 24px 60px -20px rgb(43 43 43 / 0.28), 0 4px 14px -6px rgb(233 30 99 / 0.12);
   }
   .card {
     background: var(--color-base-2);
@@ -109,15 +116,15 @@ body {
   .btn-primary {
     background: var(--color-magenta);
     color: white;
-    box-shadow: 0 0 24px -4px color-mix(in srgb, var(--color-magenta) 70%, transparent);
+    box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--color-magenta) 60%, transparent);
   }
   .btn-primary:hover:not(:disabled) {
     filter: brightness(1.1);
     box-shadow: 0 0 32px -2px color-mix(in srgb, var(--color-magenta) 80%, transparent);
   }
   .btn-gold {
-    background: linear-gradient(135deg, #f6e2b5, #e8c27a 50%, #cfa159);
-    color: #22140a;
+    background: linear-gradient(135deg, #e8c77f, #d4a64a 55%, #be9038);
+    color: #2b2b2b;
   }
   .btn-violet {
     background: var(--color-violet);
@@ -168,8 +175,8 @@ body {
   }
   .vip-frame {
     box-shadow:
-      0 0 0 2px var(--color-gold),
-      0 0 28px -6px color-mix(in srgb, var(--color-gold) 70%, transparent);
+      0 0 0 2px var(--color-champagne),
+      0 8px 24px -10px color-mix(in srgb, var(--color-champagne) 70%, transparent);
   }
   .glow-hover {
     transition: transform 0.25s ease, box-shadow 0.25s ease;
@@ -238,4 +245,38 @@ body {
     opacity: 1;
     transform: none;
   }
+}
+
+/* Doppel-Schieberegler */
+.range-dual input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+.range-dual input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  height: 22px;
+  width: 22px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid var(--color-magenta);
+  box-shadow: 0 2px 8px rgb(233 30 99 / 0.3);
+  cursor: grab;
+}
+.range-dual input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid var(--color-magenta);
+  cursor: grab;
+}
+.range-dual input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid rgb(233 30 99 / 0.35);
 }

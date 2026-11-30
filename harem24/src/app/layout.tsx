@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0D0611",
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de" data-theme="dark" suppressHydrationWarning className={`${inter.variable} ${playfair.variable}`}>
+    <html lang="de" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${playfair.variable}`}>
       <body className="antialiased min-h-dvh" suppressHydrationWarning>
         <AppShell>{children}</AppShell>
       </body>
