@@ -57,6 +57,10 @@ export async function signUp(input: SignUpInput): Promise<AuthResult> {
   const acc: DemoAccount = { id, email, username: input.username, pw: await hashPassword(input.password), createdAt: new Date().toISOString(), passwordChangedAt: new Date().toISOString(), user };
   st().createAccount(acc);
   st().startSession(id, { remember: false, mfa: false });
+  try {
+    const code = sessionStorage.getItem("h24-campaign");
+    if (code) useStore.setState((s) => ({ provider: { ...s.provider, campaigns: s.provider.campaigns.map((c) => (c.code === code ? { ...c, signups: c.signups + 1 } : c)) } }));
+  } catch {}
   return { ok: true };
 }
 
@@ -272,7 +276,7 @@ function toUser(u: { id: string; email?: string; user_metadata?: Record<string, 
     email: u.email ?? "",
     username: String(m.username ?? u.email?.split("@")[0] ?? "mitglied"),
     roles: roles.length ? roles : ["kunde"],
-    gender: (["frau", "mann", "divers"].includes(String(m.gender)) ? m.gender : "divers") as Gender,
+    gender: (["frau", "mann", "divers", "paar"].includes(String(m.gender)) ? m.gender : "divers") as Gender,
     birthdate: String(m.birthdate ?? ""),
     city: String(m.city ?? ""),
     premium: false,

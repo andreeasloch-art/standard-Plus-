@@ -10,6 +10,7 @@ import { useUI } from "@/lib/ui";
 import { isSponsored } from "@/lib/boost";
 import { profileTags } from "@/lib/filters";
 import { useT, type I18nKey } from "@/lib/i18n";
+import { isAvailableNow } from "@/lib/trust";
 import { activeTourOf, nextTourOf, tourLabel } from "@/lib/extras";
 import { ProfileVisual } from "./ProfileVisual";
 
@@ -27,6 +28,7 @@ export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: ()
   // Plus = werbefrei: keine Gesponsert-Kennzeichnung
   const sponsored = isSponsored(profile.id) && !plus;
   const tour = activeTourOf(profile.id) ?? nextTourOf(profile.id);
+  const availableNow = isAvailableNow(profile);
 
   return (
     <Link
@@ -46,6 +48,11 @@ export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: ()
         {isLive && (
           <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-magenta px-2 py-0.5 text-[11px] font-bold text-white live-pulse">
             <span className="h-1.5 w-1.5 rounded-full bg-white" /> LIVE
+          </span>
+        )}
+        {!isLive && availableNow && (
+          <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-online px-2 py-0.5 text-[11px] font-bold text-white">
+            <span className="h-1.5 w-1.5 rounded-full bg-white live-pulse" /> {t("q_now")}
           </span>
         )}
         {profile.vip && !isLive && <span className="absolute left-2 top-2 rounded-full bg-champagne px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#2b2b2b]">VIP</span>}
@@ -79,6 +86,7 @@ export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: ()
           {tags.tour && <Tag className="bg-violet/10 text-violet">{t("tag_tour")}</Tag>}
           {tags.duo && <Tag className="bg-magenta/10 text-magenta">{t("tag_duo")}</Tag>}
           {sponsored && <Tag className="bg-champagne/15 text-gold">{t("sponsored")}</Tag>}
+          {profile.promo && new Date(profile.promo.until).getTime() > Date.now() && <Tag className="bg-magenta text-white">−{profile.promo.percent} % Abo</Tag>}
         </div>
       </div>
     </Link>

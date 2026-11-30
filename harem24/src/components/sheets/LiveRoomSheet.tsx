@@ -19,6 +19,9 @@ import { HeartBurst, TipButton } from "../tips/Tips";
  * Produktion: LiveKit-Room (WebRTC), Realtime-Chat, Lovense Standard API (Toy der Anbieterin).
  * Demo: Bühne ist ein Platzhalter. Keine simulierten Zuschauer, Nachrichten oder Annahmen.
  */
+const SNEAK_TOKENS = 8;
+const SNAPSHOT_TOKENS = 15;
+
 export function LiveRoomSheet({ id, depth }: { id: string; depth: number }) {
   const profile = getProfile(id);
   const user = useStore((s) => s.user);
@@ -38,6 +41,10 @@ export function LiveRoomSheet({ id, depth }: { id: string; depth: number }) {
   const [goalHit, setGoalHit] = useState(false);
   const [vibe, setVibe] = useState<{ level: string; until: number } | null>(null);
   const [cam2cam, setCam2cam] = useState(false);
+  const buySnapshot = useStore((s) => s.buySnapshot);
+  const buySneakPeek = useStore((s) => s.buySneakPeek);
+  const peek = useStore((s) => s.sneakPeeks.find((x) => x.profileId === id));
+  const [flash, setFlash] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const streamTips = useMemo(() => allTips.filter((t) => t.profileId === id && t.context === "stream"), [allTips, id]);
@@ -67,8 +74,19 @@ export function LiveRoomSheet({ id, depth }: { id: string; depth: number }) {
     return () => clearInterval(i);
   }, [vibe]);
 
+  // Sneak-Peek-Countdown
+  useEffect(() => {
+    if (!peek) return;
+    setNow(Date.now());
+    const i = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(i);
+  }, [peek]);
+
   if (!profile) return null;
   const live = profile.status === "live";
+  const inPrivate = !!profile.inPrivateShow && live;
+  const peekLeft = peek ? Math.max(0, Math.ceil((new Date(peek.until).getTime() - now) / 1000)) : 0;
+  const peeking = peekLeft > 0;
   const vibrating = vibe && vibe.until > now;
   const myTotal = raised;
 
@@ -106,7 +124,21 @@ export function LiveRoomSheet({ id, depth }: { id: string; depth: number }) {
       <div className="grid h-full min-h-0 lg:grid-cols-[1fr_380px]">
         {/* Bühne */}
         <div data-theme="dark" className={cn("relative min-h-[44dvh] overflow-hidden bg-black lg:min-h-0", vibrating && "[animation:vibrate_.15s_linear_infinite]")}>
-          <ProfileVisual profile={profile} animated={live} className="absolute inset-0 h-full w-full" />
+          <ProfileVisual profile={profile} animated={live} blurred={inPrivate && !peeking} className="absolute inset-0 h-full w-full" />
+          {flash && <div className="pointer-events-none absolute inset-0 z-30 animate-[fadeOut_.5s_ease-out_forwards] bg-white" aria-hidden />}
+          {inPrivate && !peeking && (
+            <div className="absolute inset-0 z-10 grid place-items-center p-6 text-center text-white">
+              <div className="max-w-xs space-y-3 rounded-3xl bg-black/55 p-5 backdrop-blur">
+                <Eye className="mx-auto h-8 w-8 text-champagne" />
+                <b className="block font-serif text-2xl">{profile.displayName} ist in einer Private Show</b>
+                <p className="text-sm text-white/75">Wirf einen kurzen Blick hinein – 10 Sekunden, ohne die Show zu stören.</p>
+                <button className="btn btn-gold w-full" onClick={() => (user ? buySneakPeek(id, SNEAK_TOKENS, 10) : open({ t: "wallet" }))}>Sneak Peek · {SNEAK_TOKENS} Tokens</button>
+              </div>
+            </div>
+          )}
+          {peeking && (
+            <span className="chip absolute bottom-24 left-3 z-10 !border-0 !bg-champagne text-black">Sneak Peek · noch {peekLeft} Sek.</span>
+          )}
           <HeartBurst trigger={burst} count={18} />
 
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
@@ -158,6 +190,21 @@ export function LiveRoomSheet({ id, depth }: { id: string; depth: number }) {
                   {s.emoji} <span className="text-xs">{s.tokens}</span>
                 </button>
               ))}
+              <button
+                disabled={!live || (inPrivate && !peeking)}
+                onClick={() => {
+                  if (!user) return open({ t: "wallet" });
+                  if (buySnapshot(id).ok) {
+                    setFlash(true);
+                    setTimeout(() => setFlash(false), 500);
+                    setMsgs((m) => [{ id: uid(), text: "📸 Snapshot gespeichert – findest du im Konto unter „Bestellungen“", kind: "gift" as const, at: Date.now() }, ...m]);
+                  }
+                }}
+                className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-sm text-white backdrop-blur transition hover:bg-white/25 disabled:opacity-40"
+                title="Snapshot: Bild aus der Show kaufen"
+              >
+                <Camera className="h-4 w-4" /> <span className="text-xs">{SNAPSHOT_TOKENS}</span>
+              </button>
               <span className="ml-auto hidden text-[11px] text-white/60 sm:block">{hasToy(profile) ? "Trinkgeld steuert das Toy: ab 1 T sanft · ab 10 T mittel · ab 50 T stark" : ""}</span>
             </div>
           </div>

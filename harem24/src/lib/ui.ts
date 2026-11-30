@@ -4,7 +4,7 @@ import { create } from "zustand";
 
 export type CategoryKey = "live" | "escort" | "sugar" | "shop";
 export type ProfileTab = "about" | "gallery" | "escort" | "video" | "chat" | "shop" | "schedule" | "reviews" | "wishlist";
-export type DashPanel = "termine" | "chats" | "upload" | "shop" | "einnahmen" | "live" | "boost" | "profil" | "tipmenu" | "vault" | "fans" | "blacklist" | "safety" | "referral" | "tours";
+export type DashPanel = "termine" | "chats" | "upload" | "shop" | "einnahmen" | "live" | "boost" | "profil" | "tipmenu" | "vault" | "fans" | "blacklist" | "safety" | "referral" | "tours" | "verfuegbar" | "schutz" | "aktionen" | "statistik";
 
 export type SheetSpec =
   | { t: "category"; key: CategoryKey }

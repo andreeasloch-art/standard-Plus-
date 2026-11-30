@@ -351,3 +351,8 @@ body {
     transform: translateX(2px);
   }
 }
+
+@keyframes fadeOut {
+  from { opacity: 0.9; }
+  to { opacity: 0; }
+}

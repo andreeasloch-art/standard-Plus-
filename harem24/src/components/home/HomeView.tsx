@@ -7,6 +7,7 @@ import { DEMO_PROFILES } from "@/lib/demo-data";
 import { activeFilterCount, activeSearchCount, COUNTRIES, matches, QUICK_KEYS, type QuickKey } from "@/lib/filters";
 import { useT, type I18nKey } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { useHiddenIds } from "@/lib/visible";
 import { useUI } from "@/lib/ui";
 import { PROFILE_KINDS, type ProfileKind } from "@/lib/types";
 import { cn, rank } from "@/lib/utils";
@@ -19,7 +20,7 @@ const TABS: ("" | ProfileKind | "agencies")[] = ["", ...PROFILE_KINDS, "agencies
 export function HomeView() {
   const { t } = useT();
   const open = useUI((s) => s.open);
-  const blocked = useStore((s) => s.blocked);
+  const blocked = useHiddenIds(); // blockiert + Geo-Blocking
   const f = useStore((s) => s.homeFilters);
   const recent = useStore((s) => s.recentlyViewed);
   const set = useStore((s) => s.setHomeFilters);
@@ -69,6 +70,7 @@ export function HomeView() {
                 )}
               >
                 {k === "today" && <span className={cn("mr-1.5 inline-block h-2 w-2 rounded-full", on ? "bg-white" : "bg-online")} />}
+                {k === "now" && <span className={cn("mr-1.5 inline-block h-2 w-2 rounded-full live-pulse", on ? "bg-white" : "bg-online")} />}
                 {t(`q_${k}` as I18nKey)}
               </button>
             );

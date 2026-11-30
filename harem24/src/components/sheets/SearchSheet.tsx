@@ -2,13 +2,14 @@
 
 import { useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Building2, Camera, CalendarDays, Clapperboard, Heart, ChevronRight, Gem, Globe2, MapPin, Plane, Search, ShoppingBag, Sparkles, UserRound, Video, Wine, X } from "lucide-react";
+import { Building2, Camera, CalendarDays, Clapperboard, Heart, ChevronRight, Gem, Globe2, MapPin, Plane, Search, ShoppingBag, Sparkles, UserRound, Video, Wine, X, Bookmark } from "lucide-react";
 import { DEMO_PROFILES } from "@/lib/demo-data";
 import { AGENCIES } from "@/lib/extras";
 import { BOUNDS, CATEGORY_KEYS, COUNTRIES, countByCity, matches, type CategoryKey, type HomeFilters } from "@/lib/filters";
 import { useT, type I18nKey } from "@/lib/i18n";
 import { normalize, suggestNames, suggestPlaces } from "@/lib/search";
 import { useStore } from "@/lib/store";
+import { useHiddenIds } from "@/lib/visible";
 import { useUI } from "@/lib/ui";
 import { PROFILE_KINDS, type ProfileKind } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -59,9 +60,12 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
   const pathname = usePathname();
   const f = useStore((s) => s.homeFilters);
   const setFilters = useStore((s) => s.setHomeFilters);
-  const blocked = useStore((s) => s.blocked);
+  const blocked = useHiddenIds(); // blockiert + Geo-Blocking
   const recent = useStore((s) => s.recentlyViewed);
   const [step, setStep] = useState<SearchStep>(initialStep);
+  const user = useStore((s) => s.user);
+  const saveSearch = useStore((s) => s.saveSearch);
+  const [saved, setSaved] = useState(false);
   const [draft, setDraft] = useState<Draft>({ country: f.country, city: f.city, kind: f.kind, category: f.category, when: f.when, gender: f.gender, q: f.q, age: f.age });
   const [placeQ, setPlaceQ] = useState("");
   const [active, setActive] = useState(0);
@@ -87,7 +91,7 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
 
   const whenLabel = (w: string) =>
     !w ? t("s_anytime") : w === "today" ? t("s_today") : w === "tomorrow" ? t("s_tomorrow") : w === "weekend" ? t("s_weekend") : new Date(w + "T00:00:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" });
-  const whoLabel = [draft.gender ? t(draft.gender === "frau" ? "s_women" : draft.gender === "mann" ? "s_men" : "s_diverse") : "", draft.age[0] > BOUNDS.age[0] || draft.age[1] < BOUNDS.age[1] ? `${draft.age[0]}–${draft.age[1]}` : "", draft.q ? `„${draft.q}“` : ""].filter(Boolean).join(" · ") || t("s_anyone");
+  const whoLabel = [draft.gender ? t(draft.gender === "frau" ? "s_women" : draft.gender === "mann" ? "s_men" : draft.gender === "paar" ? "s_couples" : "s_diverse") : "", draft.age[0] > BOUNDS.age[0] || draft.age[1] < BOUNDS.age[1] ? `${draft.age[0]}–${draft.age[1]}` : "", draft.q ? `„${draft.q}“` : ""].filter(Boolean).join(" · ") || t("s_anyone");
   const summaries: Record<SearchStep, string> = {
     wo: draft.city ? `${draft.city}, ${draft.country}` : draft.country || t("s_anywhere"),
     was: [draft.kind ? t(`kp_${draft.kind}` as I18nKey) : "", draft.category ? t(`c_${draft.category}` as I18nKey) : ""].filter(Boolean).join(" · ") || t("s_all_cat"),
@@ -123,6 +127,18 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
       footer={
         <div className="flex items-center gap-3">
           <button onClick={clearAll} className="text-sm font-semibold text-ink underline-offset-4 hover:underline">{t("s_clear")}</button>
+          {user && (
+            <button
+              onClick={() => {
+                saveSearch([summaries.wo, draft.kind || draft.category ? summaries.was : "", draft.when ? summaries.wann : ""].filter(Boolean).join(" · "), true, { ...f, ...draft });
+                setSaved(true);
+              }}
+              disabled={saved}
+              className="flex items-center gap-1 text-sm font-semibold text-magenta disabled:text-emerald-700"
+            >
+              <Bookmark className={cn("h-4 w-4", saved && "fill-current")} /> {saved ? "Gespeichert" : "Suche speichern"}
+            </button>
+          )}
           <button onClick={submit} className="btn btn-primary ml-auto !px-6 !py-3">
             <Search className="h-4 w-4" />
             {draft.category === "agenturen" ? t("s_agencies_results", { n: agencyTotal }) : t("s_results", { n: total })}
@@ -289,10 +305,10 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
                 <div className="space-y-5">
                   <div>
                     <span className="label">{t("s_gender")}</span>
-                    <div className="grid grid-cols-4 gap-1 rounded-xl bg-base-2 p-1">
-                      {(["", "frau", "mann", "divers"] as const).map((g) => (
+                    <div className="grid grid-cols-3 gap-1 rounded-xl bg-base-2 p-1 sm:grid-cols-5">
+                      {(["", "frau", "mann", "divers", "paar"] as const).map((g) => (
                         <button key={g || "all"} onClick={() => set({ gender: g })} className={cn("rounded-lg py-2 text-sm font-semibold transition", draft.gender === g ? "bg-white shadow-sm" : "text-muted hover:text-ink")}>
-                          {g ? t(g === "frau" ? "s_women" : g === "mann" ? "s_men" : "s_diverse") : t("s_anyone")}
+                          {g ? t(g === "frau" ? "s_women" : g === "mann" ? "s_men" : g === "paar" ? "s_couples" : "s_diverse") : t("s_anyone")}
                         </button>
                       ))}
                     </div>

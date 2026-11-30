@@ -19,7 +19,7 @@ begin
     m->>'username',
     coalesce((m->'roles') ? 'kunde', true),
     coalesce((m->'roles') ? 'anbieter', false),
-    case when m->>'gender' in ('frau', 'mann', 'divers') then (m->>'gender')::gender end,
+    case when m->>'gender' in ('frau', 'mann', 'divers', 'paar') then (m->>'gender')::gender end,
     (m->>'birthdate')::date,          -- Check-Constraint: mindestens 18 Jahre
     left(m->>'city', 80)
   );

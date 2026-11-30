@@ -17,6 +17,7 @@ import { cn, eur, tokensToEur } from "@/lib/utils";
 import type { ChatPricing } from "@/lib/types";
 import { Sheet } from "../sheet/Sheet";
 import { ProviderBookings } from "../ProviderBookings";
+import { AvailabilityPanel, PromotionsPanel, ProtectionPanel, StatsPanel } from "./GrowthPanels";
 
 const TITLES: Record<DashPanel, string> = {
   live: "Live gehen",
@@ -34,6 +35,10 @@ const TITLES: Record<DashPanel, string> = {
   safety: "Sicherheit",
   referral: "Empfehlungsprogramm",
   tours: "City-Tours",
+  verfuegbar: "Verfügbarkeit",
+  schutz: "Privatsphäre & Schutz",
+  aktionen: "Aktionen & Links",
+  statistik: "Statistik",
 };
 
 export function DashPanelSheet({ panel, depth }: { panel: DashPanel; depth: number }) {
@@ -54,6 +59,10 @@ export function DashPanelSheet({ panel, depth }: { panel: DashPanel; depth: numb
       {panel === "safety" && <SafetyPanel />}
       {panel === "referral" && <ReferralPanel />}
       {panel === "tours" && <ToursPanel />}
+      {panel === "verfuegbar" && <AvailabilityPanel />}
+      {panel === "schutz" && <ProtectionPanel />}
+      {panel === "aktionen" && <PromotionsPanel />}
+      {panel === "statistik" && <StatsPanel />}
     </Sheet>
   );
 }
@@ -106,6 +115,7 @@ function LivePanel() {
     <div className="space-y-4">
       <div className="relative aspect-video overflow-hidden rounded-3xl bg-black">
         <video ref={videoRef} muted playsInline className="h-full w-full -scale-x-100 object-cover" />
+        {provider.blurFace && <div className="pointer-events-none absolute inset-x-0 top-0 h-[45%] backdrop-blur-xl" aria-hidden />}
         {camError && <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/70">Kein Kamerazugriff – bitte Berechtigung erteilen.</p>}
         <span className={cn("chip absolute left-3 top-3 !border-0", provider.live ? "live-pulse !bg-magenta text-white" : "!bg-black/50 text-white")}>
           {provider.live ? "● LIVE" : "Vorschau"}
@@ -128,9 +138,19 @@ function LivePanel() {
         <NumberField label="Private (Tokens/Min)" value={provider.privatePerMin} min={10} max={500} onChange={(v) => setProvider({ privatePerMin: v })} />
         <NumberField label="Exklusiv (Tokens/Min)" value={provider.exclusivePerMin} min={20} max={1000} onChange={(v) => setProvider({ exclusivePerMin: v })} />
       </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="flex items-center justify-between gap-3 rounded-2xl bg-base-2 p-3 text-sm">
+          <span><b className="block">Gesicht verbergen</b><span className="text-xs text-muted">oberer Bildbereich unscharf</span></span>
+          <input type="checkbox" role="switch" className="h-5 w-5 accent-magenta" checked={provider.blurFace} onChange={(e) => setProvider({ blurFace: e.target.checked })} />
+        </label>
+        <label className="flex items-center justify-between gap-3 rounded-2xl bg-base-2 p-3 text-sm">
+          <span><b className="block">Aufzeichnung speichern</b><span className="text-xs text-muted">landet in der Mediathek – nur mit Zustimmung aller im Bild</span></span>
+          <input type="checkbox" role="switch" className="h-5 w-5 accent-magenta" checked={provider.recordLive} onChange={(e) => setProvider({ recordLive: e.target.checked })} />
+        </label>
+      </div>
       <button
         onClick={() => {
-          if (provider.live) addContent({ kind: "video", source: "aufnahme", title: `Stream-Aufnahme ${new Date().toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}`, visibility: "abo", withCoPerformer: false });
+          if (provider.live && provider.recordLive) addContent({ kind: "video", source: "aufnahme", title: `Stream-Aufnahme ${new Date().toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}`, visibility: "abo", withCoPerformer: false });
           setProvider({ live: !provider.live });
         }}
         className={cn("btn w-full !py-3.5 text-base", provider.live ? "bg-red-600 text-white" : "btn-violet")}>

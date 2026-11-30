@@ -22,7 +22,7 @@ function useSummary() {
         : f.when === "weekend"
           ? t("s_weekend")
           : new Date(f.when + "T00:00:00").toLocaleDateString("de-DE", { day: "numeric", month: "short" });
-  const who = [f.gender ? t(f.gender === "frau" ? "s_women" : f.gender === "mann" ? "s_men" : "s_diverse") : "", f.q ? `„${f.q}“` : ""].filter(Boolean).join(" · ") || t("s_anyone");
+  const who = [f.gender ? t(f.gender === "frau" ? "s_women" : f.gender === "mann" ? "s_men" : f.gender === "paar" ? "s_couples" : "s_diverse") : "", f.q ? `„${f.q}“` : ""].filter(Boolean).join(" · ") || t("s_anyone");
   return { f, t, where, what, when, who };
 }
 

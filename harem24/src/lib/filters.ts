@@ -9,14 +9,15 @@ import { minPrice } from "./utils";
 import { activeTourOf, duoPartnerOf } from "./extras";
 import { dayState } from "./bookings";
 import { normalize } from "./search";
+import { isAvailableNow } from "./trust";
 
-export type QuickKey = "verified" | "new" | "video" | "reviews" | "independent" | "tour" | "today" | "recent";
-export const QUICK_KEYS: QuickKey[] = ["verified", "new", "video", "reviews", "independent", "tour", "today", "recent"];
+export type QuickKey = "now" | "verified" | "new" | "video" | "reviews" | "independent" | "tour" | "today" | "recent";
+export const QUICK_KEYS: QuickKey[] = ["now", "verified", "new", "video", "reviews", "independent", "tour", "today", "recent"];
 
 export type ServiceKey = "erotik" | "begleitung" | "travel" | "sugar" | "live" | "shop";
 export const SERVICE_KEYS: ServiceKey[] = ["erotik", "begleitung", "travel", "sugar", "live", "shop"];
 
-export type GroupKey = "hair" | "figure" | "service" | "language" | "origin" | "travel";
+export type GroupKey = "hair" | "figure" | "service" | "language" | "origin" | "travel" | "traits";
 
 /** Rubrik der Suche („Was suchst du?“) */
 export type CategoryKey = "" | "erotik" | "begleitung" | "travel" | "sugar" | "live" | "shop" | "agenturen";
@@ -30,7 +31,7 @@ export interface HomeFilters {
   /** Profiltyp: Escort, Pornostar, Kreator:in, Videochat */
   kind: "" | ProfileKind;
   category: CategoryKey;
-  gender: "" | "frau" | "mann" | "divers";
+  gender: "" | "frau" | "mann" | "divers" | "paar";
   when: WhenKey;
   q: string; // Name oder Stichwort
   quick: QuickKey[];
@@ -43,6 +44,7 @@ export interface HomeFilters {
   language: string[];
   origin: string[];
   travel: Profile["travelRange"][];
+  traits: string[];
 }
 
 export const BOUNDS = { age: [18, 60] as [number, number], price: [0, 1000] as [number, number], height: [150, 200] as [number, number] };
@@ -65,6 +67,7 @@ export const DEFAULT_HOME_FILTERS: HomeFilters = {
   language: [],
   origin: [],
   travel: [],
+  traits: [],
 };
 
 /* ───────────── Standorte ───────────── */
@@ -123,6 +126,8 @@ export interface MatchCtx {
 
 function quickMatch(p: Profile, k: QuickKey, ctx?: MatchCtx) {
   switch (k) {
+    case "now":
+      return isAvailableNow(p);
     case "verified":
       return p.verified;
     case "new":
@@ -163,6 +168,8 @@ export function groupValues(p: Profile, g: GroupKey): string[] {
       return [p.origin];
     case "travel":
       return [p.travelRange];
+    case "traits":
+      return p.traits;
   }
 }
 
@@ -179,7 +186,7 @@ export function matches(p: Profile, f: HomeFilters, except?: GroupKey, ctx?: Mat
   const price = minPrice(p);
   if (price > 0 && !inRange(price, f.price, BOUNDS.price)) return false;
   if (!inRange(p.looks.heightCm, f.height, BOUNDS.height)) return false;
-  const groups: GroupKey[] = ["hair", "figure", "service", "language", "origin", "travel"];
+  const groups: GroupKey[] = ["hair", "figure", "service", "language", "origin", "travel", "traits"];
   for (const g of groups) {
     if (g === except) continue;
     const sel = f[g] as string[];
@@ -253,6 +260,6 @@ export function activeFilterCount(f: HomeFilters) {
     (f.age !== BOUNDS.age && (f.age[0] > BOUNDS.age[0] || f.age[1] < BOUNDS.age[1]) ? 1 : 0) +
     (f.price[0] > BOUNDS.price[0] || f.price[1] < BOUNDS.price[1] ? 1 : 0) +
     (f.height[0] > BOUNDS.height[0] || f.height[1] < BOUNDS.height[1] ? 1 : 0) +
-    f.hair.length + f.figure.length + f.service.length + f.language.length + f.origin.length + f.travel.length
+    f.hair.length + f.figure.length + f.service.length + f.language.length + f.origin.length + f.travel.length + f.traits.length
   );
 }

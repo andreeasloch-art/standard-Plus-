@@ -8,6 +8,7 @@ import { TOKEN_PACKAGES } from "@/lib/config";
 import { BILLING_DESCRIPTOR, PAYMENT_PROVIDERS, createCheckout, type PaymentProviderId } from "@/lib/payments";
 import { subscriptionTokens } from "@/lib/shop";
 import { hasTrial, loyaltyOf, SUB_PLANS } from "@/lib/extras";
+import { activePromo } from "@/lib/trust";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn, eur, tokensToEur } from "@/lib/utils";
@@ -131,19 +132,22 @@ export function SubscribeSheet({ id, depth }: { id: string; depth: number }) {
   const user = useStore((s) => s.user);
   const subscribePlan = useStore((s) => s.subscribePlan);
   const usedTrial = useStore((s) => s.subscriptions.some((x) => x.profileId === id));
+  const history = useStore((s) => s.subscriptions);
   const close = useUI((s) => s.close);
   const [plan, setPlan] = useState<number>(profile && hasTrial(profile) && !usedTrial ? 0 : 1);
   if (!profile) return null;
   const monthly = subscriptionTokens(profile.subscriptionEur);
+  const promo = activePromo(profile, history, id);
+  const off = (months: number) => (months === 1 && promo ? 1 - promo.percent / 100 : 1);
   const trial = hasTrial(profile) && !usedTrial;
   const options = [
     ...(trial ? [{ months: 0, label: "7 Tage gratis testen", price: "0 €", tokens: 0, note: "Probe-Abo · endet automatisch" }] : []),
     ...SUB_PLANS.map((p) => ({
       months: p.months,
       label: p.months === 1 ? "1 Monat" : `${p.months} Monate (Bundle)`,
-      price: eur(profile.subscriptionEur * p.months * (1 - p.discount)),
-      tokens: Math.round(monthly * p.months * (1 - p.discount)),
-      note: p.discount ? `−${p.discount * 100} % gegenüber Monatsabo` : `${monthly} Tokens`,
+      price: eur(profile.subscriptionEur * p.months * (1 - p.discount) * off(p.months)),
+      tokens: Math.round(monthly * p.months * (1 - p.discount) * off(p.months)),
+      note: p.discount ? `−${p.discount * 100} % gegenüber Monatsabo` : promo ? `Aktion −${promo.percent} % im ersten Monat · statt ${eur(profile.subscriptionEur)}` : `${monthly} Tokens`,
     })),
   ];
   const sel = options.find((o) => o.months === plan) ?? options[0];
@@ -157,6 +161,11 @@ export function SubscribeSheet({ id, depth }: { id: string; depth: number }) {
           <li>✦ Keine automatische Verlängerung in der Demo</li>
         </ul>
       </div>
+      {promo && (
+        <p className="mt-4 rounded-2xl bg-magenta/10 px-3 py-2 text-sm text-magenta">
+          <b>−{promo.percent} %</b> für {promo.audience === "neu" ? "neue Abonnent:innen" : promo.audience === "rueckkehr" ? "Rückkehrer:innen" : "alle"} · nur bis {new Date(promo.until).toLocaleDateString("de-DE", { day: "numeric", month: "short" })}
+        </p>
+      )}
       <div className="mt-5 space-y-2">
         {options.map((o) => (
           <button key={o.months} onClick={() => setPlan(o.months)} className={cn("flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition", plan === o.months ? "border-magenta bg-magenta/5" : "border-line hover:border-magenta/50")}>

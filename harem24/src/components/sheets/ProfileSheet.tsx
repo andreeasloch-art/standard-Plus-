@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Ban, BadgeCheck, Building2, CalendarDays, Plane, Users, CheckCircle2, Crown, Flag, Lock, MapPin, MessageCircle, Play, ShoppingBag, Sparkles, Star, Video, Bookmark } from "lucide-react";
+import { Ban, BadgeCheck, Building2, CalendarDays, Plane, Users, CheckCircle2, Crown, Flag, Lock, MapPin, MessageCircle, Play, ShoppingBag, Sparkles, Star, Video, Bookmark, Camera, Clock, ShieldCheck, CalendarClock } from "lucide-react";
 import { getProfile } from "@/lib/demo-data";
 import { dayState } from "@/lib/bookings";
 import { OFFER_LABELS, UNIT_LABELS } from "@/lib/config";
 import { productsOf } from "@/lib/shop";
 import { activeTourOf, agencyOf, duoPartnerOf, nextTourOf, tourLabel } from "@/lib/extras";
 import { useStore } from "@/lib/store";
+import { useViewer } from "@/lib/visible";
+import { geoBlocked, hoursSummary, isAvailableNow, photoCheck, reliabilityLabel, responseLabel, withinHours } from "@/lib/trust";
 import { useUI, type ProfileTab } from "@/lib/ui";
 import { cn, eur } from "@/lib/utils";
 import type { Profile, ProfileKind } from "@/lib/types";
@@ -52,10 +54,22 @@ export function ProfileSheet({ id, tab = "about", productId, depth }: { id: stri
   const open = useUI((s) => s.open);
   const subscribed = useStore((s) => s.subscriptions.some((x) => x.profileId === id && new Date(x.until).getTime() > Date.now()));
   const markViewed = useStore((s) => s.markViewed);
+  const viewer = useViewer();
+  const hidden = !!profile && geoBlocked(profile, viewer);
   useEffect(() => {
-    if (getProfile(id)) markViewed(id);
-  }, [id, markViewed]);
+    if (getProfile(id) && !hidden) markViewed(id);
+  }, [id, markViewed, hidden]);
   if (!profile) return null;
+  // Geo-Blocking: die Anbieterin hat Besucher:innen aus dieser Region ausgeschlossen
+  if (hidden)
+    return (
+      <Sheet depth={depth} size="sm" label="Profil nicht verfügbar">
+        <div className="space-y-2 p-2 text-center">
+          <h2 className="font-serif text-2xl">Profil nicht verfügbar</h2>
+          <p className="text-sm text-muted">Dieses Profil ist in deiner Region nicht sichtbar.</p>
+        </div>
+      </Sheet>
+    );
 
   const setTab = (t: ProfileTab, pid?: string) => replace({ t: "profile", id, tab: t, productId: pid });
   const svc = servicesOf(profile);
@@ -75,7 +89,10 @@ export function ProfileSheet({ id, tab = "about", productId, depth }: { id: stri
           <div className="flex flex-wrap gap-1.5">
             {isLive && <span className="chip live-pulse !border-0 !bg-magenta text-white"><span className="h-1.5 w-1.5 rounded-full bg-white" /> Live · {profile.viewers}</span>}
             {profile.verified && <span className="chip !bg-sky-400/20 text-sky-300"><BadgeCheck className="h-3.5 w-3.5" /> Verifiziert</span>}
-            {profile.status === "available_today" && <span className="chip !border-0 !bg-champagne text-black">Heute frei</span>}
+            {isAvailableNow(profile) ? (
+              <span className="chip !border-0 !bg-online text-white"><span className="h-1.5 w-1.5 rounded-full bg-white live-pulse" /> Jetzt verfügbar bis {new Date(profile.availableNowUntil!).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span>
+            ) : profile.status === "available_today" && <span className="chip !border-0 !bg-champagne text-black">Heute frei</span>}
+            {profile.inPrivateShow && <span className="chip !border-0 !bg-violet text-white">In Private Show</span>}
             {profile.vip && <span className="chip !bg-gold/20 text-gold"><Crown className="h-3.5 w-3.5" /> VIP</span>}
             {tour && <span className="chip !border-0 !bg-white/90 text-[#2b2b2b]"><Plane className="h-3.5 w-3.5" /> {tourLabel(tour)}</span>}
             {duo && <button onClick={() => open({ t: "profile", id: duo.id })} className="chip !border-0 !bg-white/90 text-[#2b2b2b]"><Users className="h-3.5 w-3.5" /> Duo mit {duo.displayName}</button>}
@@ -221,6 +238,7 @@ function About({ profile, onService, subscribed }: { profile: Profile; onService
         ))}
         {profile.kinds.includes("pornostar") && <span className="self-center text-[11px] text-muted">Darsteller-Nachweis geprüft (Demo)</span>}
       </div>
+      <TrustPanel profile={profile} />
       <ServiceOverview profile={profile} onService={onService} subscribed={subscribed} />
       <p className="font-serif text-xl italic">„{profile.headline}“</p>
       <p className="text-sm leading-relaxed text-ink/80">{profile.about}</p>
@@ -453,5 +471,32 @@ function FavoriteButton({ id }: { id: string }) {
     >
       <Bookmark className={cn("h-5 w-5", fav ? "fill-magenta text-magenta" : "text-[#2b2b2b]")} />
     </button>
+  );
+}
+
+/** Echtheit, Antwortzeit, Zuverlässigkeit, Arbeitszeiten – aus echten Daten, nie geschätzt */
+function TrustPanel({ profile }: { profile: Profile }) {
+  const photo = photoCheck(profile);
+  const working = withinHours(profile);
+  const rows: { icon: React.ComponentType<{ className?: string }>; title: string; sub: string; ok?: boolean }[] = [
+    { icon: Camera, title: photo.fresh ? `Fotos echt · geprüft am ${photo.label}` : "Foto-Prüfung fällig", sub: photo.fresh ? "Live-Selfie mit den Profilfotos abgeglichen" : `letzte Prüfung vor ${photo.days} Tagen`, ok: photo.fresh },
+    { icon: Clock, title: responseLabel(profile.responseMinutes), sub: "Median der ersten Antwort, letzte 30 Tage" },
+    { icon: ShieldCheck, title: reliabilityLabel(profile.reliability), sub: "Zuverlässigkeit der letzten 90 Tage", ok: profile.reliability.providerCancels === 0 },
+    { icon: CalendarClock, title: hoursSummary(profile), sub: working ? "gerade in den Arbeitszeiten" : "gerade außerhalb der Arbeitszeiten", ok: working },
+  ];
+  return (
+    <ul className="grid gap-2 sm:grid-cols-2" aria-label="Vertrauen & Verfügbarkeit">
+      {rows.map((r) => (
+        <li key={r.title} className="flex items-start gap-3 rounded-2xl bg-base-2 p-3">
+          <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-xl", r.ok === false ? "bg-champagne/20 text-gold" : r.ok ? "bg-online/15 text-emerald-700" : "bg-white text-magenta")}>
+            <r.icon className="h-4 w-4" />
+          </span>
+          <span className="min-w-0">
+            <b className="block text-sm leading-snug">{r.title}</b>
+            <span className="text-xs text-muted">{r.sub}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

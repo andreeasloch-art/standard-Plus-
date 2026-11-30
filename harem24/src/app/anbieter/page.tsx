@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ban, CalendarDays, Folder, Heart, ImagePlus, MessageCircle, Plane, Rocket, ShieldAlert, ShieldCheck, ShoppingBag, Share2, UserRound, Users, Wallet } from "lucide-react";
+import { Ban, BarChart3, CalendarDays, Globe2, Percent, Timer, Folder, Heart, ImagePlus, MessageCircle, Plane, Rocket, ShieldAlert, ShieldCheck, ShoppingBag, Share2, UserRound, Users, Wallet } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { ProviderAtAGlance } from "@/components/account/AtAGlance";
 import { useUI, type DashPanel } from "@/lib/ui";
@@ -9,6 +9,10 @@ import { cn } from "@/lib/utils";
 
 const TILES: { panel: DashPanel; label: string; icon: React.ComponentType<{ className?: string }>; tone: string }[] = [
   { panel: "profil", label: "Mein Profil", icon: UserRound, tone: "from-ink/15 to-ink/5 text-ink" },
+  { panel: "verfuegbar", label: "Verfügbarkeit", icon: Timer, tone: "from-online/25 to-online/5 text-emerald-700" },
+  { panel: "statistik", label: "Statistik", icon: BarChart3, tone: "from-violet/25 to-violet/5 text-violet" },
+  { panel: "aktionen", label: "Aktionen & Links", icon: Percent, tone: "from-magenta/25 to-magenta/5 text-magenta" },
+  { panel: "schutz", label: "Privatsphäre & Schutz", icon: Globe2, tone: "from-ink/10 to-ink/5 text-ink" },
   { panel: "termine", label: "Termine", icon: CalendarDays, tone: "from-gold/30 to-gold/5 text-gold" },
   { panel: "chats", label: "Chats", icon: MessageCircle, tone: "from-magenta/30 to-magenta/5 text-magenta" },
   { panel: "upload", label: "Inhalte hochladen", icon: ImagePlus, tone: "from-violet/30 to-violet/5 text-violet-300" },

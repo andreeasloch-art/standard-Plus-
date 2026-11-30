@@ -71,6 +71,19 @@ export function SessionGuard() {
     };
   }, [hydrated, router]);
 
+  // Kampagnen-Links (?c=code): Klick zählen, Code für eine spätere Anmeldung merken
+  useEffect(() => {
+    if (!hydrated) return;
+    const code = new URLSearchParams(window.location.search).get("c");
+    if (!code || !/^[a-z0-9-]{3,24}$/.test(code)) return;
+    try {
+      if (sessionStorage.getItem("h24-campaign") === code) return; // pro Sitzung nur einmal
+      sessionStorage.setItem("h24-campaign", code);
+    } catch {}
+    // Demo: Zähler im lokalen Anbieterprofil. Produktion: POST /api/campaign → track_campaign()
+    useStore.setState((s) => ({ provider: { ...s.provider, campaigns: s.provider.campaigns.map((c) => (c.code === code ? { ...c, clicks: c.clicks + 1 } : c)) } }));
+  }, [hydrated]);
+
   // Seitenwechsel zählt als Aktivität
   useEffect(() => {
     if (useStore.getState().session) useStore.getState().touchSession();

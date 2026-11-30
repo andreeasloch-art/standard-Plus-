@@ -6,6 +6,7 @@ import { DEMO_PROFILES } from "@/lib/demo-data";
 import { BOUNDS, COUNTRIES, countByCity, facet, matches, SERVICE_KEYS, type GroupKey } from "@/lib/filters";
 import { useT, type I18nKey } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { useHiddenIds } from "@/lib/visible";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { Sheet } from "../sheet/Sheet";
@@ -15,7 +16,7 @@ import { RangeSlider } from "../RangeSlider";
 export function LocationSheet({ depth }: { depth: number }) {
   const { t } = useT();
   const close = useUI((s) => s.close);
-  const blocked = useStore((s) => s.blocked);
+  const blocked = useHiddenIds(); // blockiert + Geo-Blocking
   const f = useStore((s) => s.homeFilters);
   const set = useStore((s) => s.setHomeFilters);
   const [region, setRegion] = useState<"europa" | "welt">(COUNTRIES.find((c) => c.name === f.country)?.region ?? "europa");
@@ -87,6 +88,7 @@ const GROUPS: { key: GroupKey; label: I18nKey }[] = [
   { key: "language", label: "g_language" },
   { key: "origin", label: "g_origin" },
   { key: "travel", label: "g_travel" },
+  { key: "traits", label: "g_traits" },
 ];
 
 function Group({ title, children, defaultOpen = false, count = 0 }: { title: string; children: React.ReactNode; defaultOpen?: boolean; count?: number }) {
@@ -111,7 +113,7 @@ export function FilterSheet({ depth }: { depth: number }) {
   const f = useStore((s) => s.homeFilters);
   const set = useStore((s) => s.setHomeFilters);
   const reset = useStore((s) => s.resetHomeFilters);
-  const blocked = useStore((s) => s.blocked);
+  const blocked = useHiddenIds(); // blockiert + Geo-Blocking
   const recent = useStore((s) => s.recentlyViewed);
   const all = useMemo(() => DEMO_PROFILES.filter((p) => !blocked.includes(p.id)), [blocked]);
   const total = useMemo(() => all.filter((p) => matches(p, f, undefined, { recent })).length, [all, f, recent]);

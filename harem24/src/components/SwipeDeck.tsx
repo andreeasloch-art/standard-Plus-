@@ -6,6 +6,7 @@ import { BadgeCheck, Crown, Heart, Info, MapPin, RotateCcw, Star, X } from "luci
 import { DEMO_PROFILES } from "@/lib/demo-data";
 import { OFFER_LABELS, SUPER_LIKE_TOKENS } from "@/lib/config";
 import { useStore } from "@/lib/store";
+import { useHiddenIds } from "@/lib/visible";
 import { applyFilters, CITY_COORDS, cn, distanceKm, eur, minPrice, rank } from "@/lib/utils";
 import { useUI } from "@/lib/ui";
 import { isSponsored } from "@/lib/boost";
@@ -22,7 +23,7 @@ export function SwipeDeck({ inSheet = false }: { inSheet?: boolean }) {
   const filters = useStore((s) => s.filters);
   const passed = useStore((s) => s.passed);
   const favorites = useStore((s) => s.favorites);
-  const blocked = useStore((s) => s.blocked);
+  const blocked = useHiddenIds(); // blockiert + Geo-Blocking
   const swipe = useStore((s) => s.swipe);
   const resetSwipes = useStore((s) => s.resetSwipes);
   const [fly, setFly] = useState<Dir | null>(null);

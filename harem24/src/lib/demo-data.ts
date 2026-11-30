@@ -47,6 +47,7 @@ const seeds: Seed[] = [
   { name: "Chloé", age: 27, gender: "frau", city: "Frankfurt", region: "Hessen", lat: 50.12, lng: 8.66, offers: ["travel", "erotik"], status: "traveling", travel: "Paris", langs: ["Französisch", "Deutsch", "Englisch"], headline: "Bientôt à Paris – Termine ab Freitag", hue: 300, hourly: 320, chat: { mode: "free" }, figure: "schlank", hair: "brünett", eyes: "braun", height: 169 },
   { name: "Jasmin", age: 29, gender: "frau", city: "Düsseldorf", region: "NRW", lat: 51.22, lng: 6.78, offers: [], status: "live", langs: ["Deutsch", "Englisch"], headline: "Preisgekrönte Darstellerin – exklusiv im Videochat & Abo", hue: 275, hourly: 0, chat: { mode: "per_minute", tokens: 5 }, figure: "kurvig", hair: "brünett", eyes: "braun", height: 166 },
   { name: "Viktor", age: 36, gender: "mann", city: "Hamburg", region: "Hamburg", lat: 53.54, lng: 9.98, offers: ["sugar"], status: "online", langs: ["Deutsch", "Englisch", "Russisch"], headline: "Sugardaddy – Großzügig, respektvoll, ehrlich", hue: 230, hourly: 0, chat: { mode: "free" }, figure: "normal", hair: "grau meliert", eyes: "blau", height: 181 },
+  { name: "Lea & Tom", age: 31, gender: "paar", city: "Köln", region: "NRW", lat: 50.94, lng: 6.96, offers: ["erotik", "begleitung"], status: "online", langs: ["Deutsch", "Englisch"], headline: "Verliebtes Paar für Paare und Singles", hue: 315, hourly: 380, chat: { mode: "free" }, figure: "sportlich", hair: "brünett", eyes: "grün", height: 172 },
 ];
 
 const reviewPool = [
@@ -96,7 +97,7 @@ function slugify(s: string) {
 /** Pornostar-Status braucht in Produktion einen Nachweis (Studio/Produktion, 2257-Records o. Ä.) */
 const PORNOSTARS = ["Giulia", "Jasmin", "Noah"];
 /** Kreator:innen = verkaufen Abo-Inhalte und Shop-Artikel */
-const CREATORS = ["Valentina", "Mila", "Sofia", "Kim", "Giulia", "Lara", "Chloé", "Jasmin", "Noah"];
+const CREATORS = ["Valentina", "Mila", "Sofia", "Kim", "Giulia", "Lara", "Chloé", "Jasmin", "Noah", "Lea & Tom"];
 /** reine Escort-/Begleit-Profile ohne Cam */
 const NO_CAM = ["Leonie", "Isabelle", "Marlene", "Elias", "Viktor"];
 function kindsOf(s: Seed): ProfileKind[] {
@@ -108,8 +109,24 @@ function kindsOf(s: Seed): ProfileKind[] {
   return k;
 }
 
-const NEW_IDX = [7, 10, 12];
-const ORIGINS = ["Italien", "Deutschland", "Deutschland", "Rumänien", "Spanien", "Ukraine", "Frankreich", "Deutschland", "Italien", "Österreich", "Polen", "Deutschland", "Ukraine", "Frankreich", "Deutschland", "Deutschland"];
+const NEW_IDX = [7, 10, 12, 16];
+/** Demo: diese Profile haben „Jetzt verfügbar“ eingeschaltet */
+const AVAILABLE_NOW = ["Nadia", "Ana", "Kim", "Leonie", "Lea & Tom"];
+/** Demo: gerade in einer Private Show (nur Live-Profile) */
+const IN_PRIVATE = ["Jasmin", "Lara"];
+const TRAITS: string[][] = [
+  ["Tattoos", "Nichtraucher:in"], ["Piercings", "Nichtraucher:in"], ["Nichtraucher:in"], ["Tattoos", "Piercings", "Raucher:in"],
+  ["Tattoos", "Nichtraucher:in"], ["Nichtraucher:in"], ["Nichtraucher:in"], ["Tattoos", "Piercings", "Nichtraucher:in"],
+  ["Tattoos", "Raucher:in"], ["Nichtraucher:in"], ["Piercings", "Nichtraucher:in"], ["Nichtraucher:in"], ["Tattoos", "Nichtraucher:in"],
+  ["Piercings", "Raucher:in"], ["Tattoos", "Nichtraucher:in"], ["Raucher:in"], ["Tattoos", "Nichtraucher:in"],
+];
+/** Arbeitszeiten: Mo–Sa abends, manche auch tagsüber oder am Sonntag */
+function hoursOf(i: number) {
+  const evening = i % 3 === 0 ? { from: "18:00", to: "02:00" } : i % 3 === 1 ? { from: "12:00", to: "22:00" } : { from: "20:00", to: "04:00" };
+  const days = i % 4 === 0 ? [1, 2, 3, 4, 5, 6, 0] : i % 4 === 1 ? [1, 2, 3, 4, 5] : [3, 4, 5, 6];
+  return days.map((day) => ({ day, ...evening }));
+}
+const ORIGINS = ["Italien", "Deutschland", "Deutschland", "Rumänien", "Spanien", "Ukraine", "Frankreich", "Deutschland", "Italien", "Österreich", "Polen", "Deutschland", "Ukraine", "Frankreich", "Deutschland", "Deutschland", "Deutschland"];
 
 export const DEMO_PROFILES: Profile[] = seeds.map((s, i) => ({
   id: `p${i + 1}`,
@@ -150,8 +167,21 @@ export const DEMO_PROFILES: Profile[] = seeds.map((s, i) => ({
   independent: i % 3 !== 2,
   origin: ORIGINS[i] ?? "Deutschland",
   travelRange: s.offers.includes("travel") ? (i % 2 ? "weltweit" : "europa") : "lokal",
+  hours: hoursOf(i),
+  availableNowUntil: AVAILABLE_NOW.includes(s.name) ? hoursFromNow(3 + (i % 3)) : undefined,
+  responseMinutes: [8, 15, 25, 40, 12, 60, 20, 30, 10, 45, 18, 90, 22, 35, 14, 50, 16][i] ?? 30,
+  reliability: { bookings: 4 + ((i * 7) % 23), providerCancels: i % 5 === 3 ? 1 : 0 },
+  photosVerifiedAt: new Date(Date.now() - ((i * 11) % 80 + 2) * 864e5).toISOString(),
+  traits: TRAITS[i] ?? [],
+  geoBlock: i === 4 ? { cities: ["München"], countries: [] } : i === 9 ? { cities: [], countries: ["Österreich"] } : undefined,
+  inPrivateShow: IN_PRIVATE.includes(s.name),
+  promo: s.name === "Mila" ? { id: "promo-mila", audience: "neu", percent: 30, until: hoursFromNow(24 * 5) } : s.name === "Giulia" ? { id: "promo-giulia", audience: "rueckkehr", percent: 50, until: hoursFromNow(24 * 2) } : undefined,
   isDemo: true,
 }));
+
+function hoursFromNow(h: number) {
+  return new Date(Date.now() + h * 36e5).toISOString();
+}
 
 function todayAt(hour: number) {
   const d = new Date();

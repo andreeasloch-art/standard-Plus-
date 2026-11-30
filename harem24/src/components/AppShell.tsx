@@ -10,13 +10,15 @@ import { cn } from "@/lib/utils";
 import { DEMO_PROFILES } from "@/lib/demo-data";
 import { LANGS, useT } from "@/lib/i18n";
 import { scheduleOf } from "@/lib/extras";
-import { activeSearchCount } from "@/lib/filters";
+import { activeSearchCount, matches } from "@/lib/filters";
+import { isAvailableNow } from "@/lib/trust";
 import { AgeGate } from "./AgeGate";
 import { SearchPill } from "./SearchPill";
 import { Logo } from "./Logo";
 import { SheetHost } from "./sheets/SheetHost";
 import { SessionGuard } from "./auth/SessionGuard";
 import { Footer } from "./Footer";
+import { SpendNoticeToast } from "./account/SpendLimitCard";
 
 const UNGATED = ["/rechtliches"];
 
@@ -50,6 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <LiveNotifier />
       <BackgroundJobs />
       <SessionGuard />
+      <SpendNoticeToast />
     </>
   );
 }
@@ -237,6 +240,10 @@ function LiveNotifier() {
       notify(`${p.displayName} ist jetzt live – schau vorbei!`, "/");
       done.add(p.id);
     });
+    DEMO_PROFILES.filter((p) => favorites.includes(p.id) && isAvailableNow(p) && !done.has(`now-${p.id}`)).forEach((p) => {
+      notify(`${p.displayName} ist jetzt verfügbar – bis ${new Date(p.availableNowUntil!).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`, `/profil/${p.slug}`);
+      done.add(`now-${p.id}`);
+    });
     try {
       sessionStorage.setItem(key, JSON.stringify([...done]));
     } catch {}
@@ -268,6 +275,17 @@ function BackgroundJobs() {
       try {
         sessionStorage.setItem("h24-reminded", JSON.stringify(done));
       } catch {}
+      // Gespeicherte Suchen: neue Treffer melden (einmal pro Profil)
+      const st = useStore.getState();
+      if (st.user) {
+        const hidden = new Set(st.blocked);
+        st.savedSearches.filter((x) => x.notify).forEach((x) => {
+          const fresh = DEMO_PROFILES.filter((p) => !hidden.has(p.id) && matches(p, x.filters) && !x.seen.includes(p.id));
+          if (!fresh.length) return;
+          notify(`${fresh.length} neue${fresh.length === 1 ? "r" : ""} Treffer für deine Suche „${x.name}“: ${fresh.slice(0, 3).map((p) => p.displayName).join(", ")}`, "/");
+          st.markSearchSeen(x.id, fresh.map((p) => p.id));
+        });
+      }
     };
     run();
     const t = setInterval(run, 30_000);

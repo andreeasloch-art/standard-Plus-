@@ -12,9 +12,12 @@ import { LOYALTY, loyaltyOf, PLUS_TOKENS, scheduleOf, wishlistOf } from "@/lib/e
 import { signOut } from "@/lib/auth";
 import { PrivacyPanel, SecurityPanel } from "@/components/account/SecurityPanel";
 import { ClientAtAGlance } from "@/components/account/AtAGlance";
+import { SpendLimitCard } from "@/components/account/SpendLimitCard";
+import { SavedSearchesCard } from "@/components/account/SavedSearches";
 import { useUI } from "@/lib/ui";
 import { cn, tokensToEur } from "@/lib/utils";
 import { ProfileTile } from "@/components/ProfileTile";
+import { ProfileVisual } from "@/components/ProfileVisual";
 
 type Tab = "favoriten" | "verlauf" | "abos" | "bestellungen" | "wallet";
 
@@ -34,6 +37,7 @@ export default function AccountPage() {
   const orders = useStore((s) => s.orders);
   const gifts = useStore((s) => s.gifts);
   const tickets = useStore((s) => s.tickets);
+  const snapshots = useStore((s) => s.snapshots);
   const open = useUI((s) => s.open);
   const [tab, setTab] = useState<Tab>("favoriten");
 
@@ -180,7 +184,16 @@ export default function AccountPage() {
                   </li>
                 ) : null;
               })}
-              {!orders.length && !gifts.length && !tickets.length && <Empty text="Noch keine Bestellungen, Geschenke oder Tickets." />}
+              {snapshots.map((x) => (
+                <li key={x.id} className="flex items-center justify-between rounded-2xl bg-white p-3 ring-1 ring-line">
+                  <span className="flex items-center gap-3">
+                    <ProfileVisual profile={{ displayName: getProfile(x.profileId)?.displayName ?? "?", hue: getProfile(x.profileId)?.hue ?? 300 }} variant={x.variant} className="h-10 w-10 rounded-lg" />
+                    <span>📸 Snapshot <span className="text-muted">· Live-Show von {getProfile(x.profileId)?.displayName}</span></span>
+                  </span>
+                  <span className="text-muted">{new Date(x.at).toLocaleDateString("de-DE")}</span>
+                </li>
+              ))}
+              {!orders.length && !gifts.length && !tickets.length && !snapshots.length && <Empty text="Noch keine Bestellungen, Geschenke oder Tickets." />}
             </ul>
           )}
           {tab === "wallet" && (
@@ -203,6 +216,8 @@ export default function AccountPage() {
 
       <ClientProfileCard />
 
+      <SavedSearchesCard />
+      <SpendLimitCard />
       <SecurityPanel />
       <PrivacyPanel />
 

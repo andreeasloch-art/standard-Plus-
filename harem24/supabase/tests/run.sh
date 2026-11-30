@@ -13,7 +13,7 @@ for f in migrations/0*.sql; do
     | psql -q -v ON_ERROR_STOP=1 -d $DB >/dev/null
   echo "✓ $f"
 done
-for t in tests/10_rls_basics.sql tests/20_privileged_columns.sql; do
+for t in tests/10_rls_basics.sql tests/20_privileged_columns.sql tests/30_trust_limits.sql; do
   psql -q -d $DB -c "truncate auth.users cascade" >/dev/null 2>&1 || true
   echo "── $t"; psql -q -d $DB -f "$t" 2>&1 | grep -E '^([0-9]+|[A-Z]) ' || true
 done

@@ -1,4 +1,4 @@
-export type Gender = "frau" | "mann" | "divers";
+export type Gender = "frau" | "mann" | "divers" | "paar";
 
 export type OfferType = "erotik" | "begleitung" | "travel" | "sugar";
 
@@ -25,6 +25,15 @@ export interface PriceItem {
   offer: OfferType;
   unit: PriceUnit;
   eur: number;
+}
+
+export interface SubPromo {
+  id: string;
+  audience: "neu" | "rueckkehr" | "alle";
+  percent: number; // 10–80
+  until: string;
+  maxUses?: number;
+  used?: number;
 }
 
 export interface Review {
@@ -81,6 +90,24 @@ export interface Profile {
   independent: boolean;
   origin: string;
   travelRange: "lokal" | "europa" | "weltweit";
+  /** Wöchentliche Arbeitszeiten (0 = Sonntag); `to` < `from` = über Mitternacht */
+  hours: { day: number; from: string; to: string }[];
+  /** „Jetzt verfügbar“ – von der Anbieterin selbst gesetzt, läuft automatisch ab */
+  availableNowUntil?: string;
+  /** Aus echten Daten berechnet: Median der ersten Antwort in Minuten (letzte 30 Tage) */
+  responseMinutes: number;
+  /** Zuverlässigkeit der letzten 90 Tage */
+  reliability: { bookings: number; providerCancels: number };
+  /** Letzte Prüfung der Fotos per Live-Selfie durch die Moderation */
+  photosVerifiedAt: string;
+  /** Merkmale für Filter (Tattoos, Piercings, Nichtraucher:in …) */
+  traits: string[];
+  /** Für Besucher:innen aus diesen Städten/Ländern unsichtbar */
+  geoBlock?: { cities: string[]; countries: string[] };
+  /** Gerade in einer Private Show (Sneak Peek möglich) */
+  inPrivateShow?: boolean;
+  /** Abo-Aktion der Anbieterin */
+  promo?: SubPromo;
   /** Demo-Datensatz – in Produktion kommen Profile ausschließlich aus verifizierten Accounts. */
   isDemo: true;
 }

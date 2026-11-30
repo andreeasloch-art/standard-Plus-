@@ -118,7 +118,8 @@ function Register() {
             <select id="g" className="input" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value as Gender })}>
               <option value="frau">Frau</option>
               <option value="mann">Mann</option>
-              <option value="divers">Divers</option>
+              <option value="divers">Divers / Trans</option>
+              <option value="paar">Paar</option>
             </select>
           </div>
         </div>

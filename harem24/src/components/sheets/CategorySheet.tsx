@@ -5,6 +5,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { DEMO_PROFILES, SUGAR_GIVERS } from "@/lib/demo-data";
 import { DEMO_PRODUCTS, PRODUCT_KIND_LABELS, type ProductKind } from "@/lib/shop";
 import { useStore } from "@/lib/store";
+import { useHiddenIds } from "@/lib/visible";
 import { useUI, type CategoryKey } from "@/lib/ui";
 import { applyFilters, cn, rank } from "@/lib/utils";
 import type { Gender, OfferType } from "@/lib/types";
@@ -29,7 +30,7 @@ function Segments<T extends string>({ value, onChange, items }: { value: T; onCh
 
 export function CategorySheet({ category, depth }: { category: CategoryKey; depth: number }) {
   const filters = useStore((s) => s.filters);
-  const blocked = useStore((s) => s.blocked);
+  const blocked = useHiddenIds(); // blockiert + Geo-Blocking
   const open = useUI((s) => s.open);
   const [showFilters, setShowFilters] = useState(false);
   const [gender, setGender] = useState<Gender | "">("");

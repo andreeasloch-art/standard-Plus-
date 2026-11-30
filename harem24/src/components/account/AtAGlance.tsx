@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Bell, CalendarClock, CalendarDays, CheckCircle2, Circle, Coins, Heart, Inbox, MessageCircle, Radio, Rocket, Sparkles, Wallet } from "lucide-react";
 import { bookingEarningsNet, type Booking } from "@/lib/bookings";
 import { COMMISSION } from "@/lib/config";
+import { isAvailableNow } from "@/lib/trust";
 import { DEMO_PROFILES, getProfile } from "@/lib/demo-data";
 import { useStore } from "@/lib/store";
 import { useUI, type DashPanel } from "@/lib/ui";
@@ -124,11 +125,13 @@ export function ProviderAtAGlance() {
   const reserved = bookings.filter((b) => b.depositState === "authorized" || b.depositState === "captured").reduce((a, b) => a + b.depositEur * (1 - COMMISSION.booking), 0);
   const activeBoost = boosts.filter((b) => new Date(b.endsAt).getTime() > now).sort((a, b) => +new Date(a.endsAt) - +new Date(b.endsAt))[0];
   const verified = user.verification === "approved";
+  const availableNow = isAvailableNow(provider, now);
 
   // Profil-Fortschritt: jeder Schritt führt direkt zur passenden Stelle
   const steps: { done: boolean; label: string; go: () => void }[] = [
     { done: verified, label: "Identität verifizieren", go: () => (window.location.href = "/verifizierung") },
     { done: content.length > 0, label: "Erste Fotos oder Videos hochladen", go: dash("upload") },
+    { done: !!provider.photoCheckSubmittedAt || !!provider.photosVerifiedAt, label: "Echtheits-Selfie aufnehmen", go: dash("verfuegbar") },
     { done: provider.services && Object.values(provider.services).some(Boolean), label: "Angebote & Preise festlegen", go: dash("profil") },
     { done: tipMenu.length > 0, label: "Trinkgeld-Menü anlegen", go: dash("tipmenu") },
     { done: !!contact.name && !!contact.phone, label: "Notfallkontakt hinterlegen", go: dash("safety") },
@@ -162,10 +165,18 @@ export function ProviderAtAGlance() {
         <Kpi
           icon={Radio}
           label="Status"
-          value={provider.live ? "Live" : verified ? "Offline" : "In Prüfung"}
-          sub={provider.live ? "tippen zum Verwalten" : verified ? "jetzt live gehen" : "Verifizierung läuft"}
-          tone={provider.live ? "magenta" : verified ? "online" : "ink"}
-          onClick={dash("live")}
+          value={provider.live ? "Live" : availableNow ? "Verfügbar" : verified ? "Offline" : "In Prüfung"}
+          sub={
+            provider.live
+              ? "tippen zum Verwalten"
+              : availableNow
+                ? `bis ${new Date(provider.availableNowUntil!).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`
+                : verified
+                  ? "„Jetzt verfügbar“ einschalten"
+                  : "Verifizierung läuft"
+          }
+          tone={provider.live ? "magenta" : availableNow || verified ? "online" : "ink"}
+          onClick={dash(provider.live ? "live" : "verfuegbar")}
         />
         <Kpi icon={Sparkles} label="Inhalte" value={content.length + products.length} sub={`${content.length} Medien · ${products.length} Shop`} tone="violet" onClick={dash("vault")} />
         <Kpi

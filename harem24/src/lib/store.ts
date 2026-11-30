@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEMO_MUTUAL_INTEREST, getProfile } from "./demo-data";
+import { DEMO_MUTUAL_INTEREST, DEMO_PROFILES, getProfile } from "./demo-data";
 import { SUPER_LIKE_TOKENS } from "./config";
 import {
   clientCancelRefund,
@@ -14,8 +14,9 @@ import {
   type LocationType,
 } from "./bookings";
 import { getProduct, subscriptionTokens, type ProductKind } from "./shop";
-import { DEFAULT_HOME_FILTERS, type HomeFilters } from "./filters";
+import { DEFAULT_HOME_FILTERS, matches, type HomeFilters } from "./filters";
 import { PLUS_TOKENS } from "./extras";
+import { activePromo } from "./trust";
 import { BOOST_PACKAGES, type Boost, type BoostAudience, type BoostKind } from "./boost";
 import type {
   ChatMessage,
@@ -28,6 +29,7 @@ import type {
   TxKind,
   User,
   AuthSession,
+  SubPromo,
   DemoAccount,
   SecurityEvent,
   SecurityEventKind,
@@ -176,6 +178,36 @@ export interface ProviderSettings {
   chatPricing: ChatPricing;
   subscriptionEur: number;
   hourly: number;
+  /* ───── Verfügbarkeit, Schutz & Marketing ───── */
+  availableNowUntil?: string;
+  hours: { day: number; from: string; to: string }[];
+  photosVerifiedAt?: string;
+  photoCheckSubmittedAt?: string;
+  geoBlock: { cities: string[]; countries: string[] };
+  bannedWords: string[];
+  blurFace: boolean;
+  recordLive: boolean;
+  promos: SubPromo[];
+  campaigns: Campaign[];
+}
+
+export interface Campaign {
+  id: string;
+  name: string; // z. B. „Instagram Bio“
+  code: string; // ?c=code
+  createdAt: string;
+  clicks: number;
+  signups: number;
+}
+
+export interface SavedSearch {
+  id: string;
+  name: string;
+  filters: HomeFilters;
+  createdAt: string;
+  /** IDs, die beim letzten Ansehen schon Treffer waren – neue Treffer lösen eine Benachrichtigung aus */
+  seen: string[];
+  notify: boolean;
 }
 
 export interface ShowRequest {
@@ -217,7 +249,7 @@ export interface BlacklistEntry {
 
 export type UserReview = Review & { profileId: string; bookingId: string };
 
-type SpendResult = { ok: true } | { ok: false; reason: "insufficient" | "auth" };
+type SpendResult = { ok: true } | { ok: false; reason: "insufficient" | "auth" | "limit" };
 
 interface State {
   theme: "light" | "dark";
@@ -274,6 +306,14 @@ interface State {
   vaultStories: string[];
   /** Story-IDs, die angesehen wurden */
   seenStories: string[];
+  savedSearches: SavedSearch[];
+  /** Selbst gesetztes Ausgabenlimit pro Kalendermonat (Tokens); null = kein Limit */
+  spendLimit: number | null;
+  /** Erhöhung/Aufhebung wird erst nach 24 h wirksam (Schutz vor Impulskäufen) */
+  spendLimitPending: { value: number | null; effectiveAt: string } | null;
+  spendNotice: string | null;
+  snapshots: { id: string; profileId: string; at: string; variant: number }[];
+  sneakPeeks: { profileId: string; until: string }[];
 
   /* ───── Konten & Sitzungen (Demo-Auth, siehe lib/auth) ───── */
   accounts: DemoAccount[];
@@ -285,6 +325,14 @@ interface State {
   securityLog: Record<string, SecurityEvent[]>;
 
   setAgeVerified: (via: string) => void;
+  saveSearch: (name: string, notify: boolean, filters?: HomeFilters) => void;
+  removeSearch: (id: string) => void;
+  markSearchSeen: (id: string, ids: string[]) => void;
+  setSpendLimit: (tokens: number | null) => void;
+  clearSpendNotice: () => void;
+  buySnapshot: (profileId: string) => SpendResult;
+  buySneakPeek: (profileId: string, tokens: number, seconds: number) => SpendResult;
+  sendGift: (profileId: string, gift: { id: string; label: string; tokens: number }) => SpendResult;
   createAccount: (acc: DemoAccount) => void;
   updateAccount: (id: string, patch: Partial<DemoAccount>) => void;
   deleteAccount: (id: string) => void;
@@ -424,6 +472,13 @@ export const useStore = create<State>()(
         chatPricing: { mode: "free" },
         subscriptionEur: 9.99,
         hourly: 250,
+        hours: [1, 2, 3, 4, 5].map((day) => ({ day, from: "18:00", to: "23:00" })),
+        geoBlock: { cities: [], countries: [] },
+        bannedWords: [],
+        blurFace: false,
+        recordLive: true,
+        promos: [],
+        campaigns: [],
       },
       myContent: [],
       myProducts: [],
@@ -456,6 +511,47 @@ export const useStore = create<State>()(
       authFails: {},
       vaults: {},
       securityLog: {},
+      savedSearches: [],
+      spendLimit: null,
+      spendLimitPending: null,
+      spendNotice: null,
+      snapshots: [],
+      sneakPeeks: [],
+
+      saveSearch: (name, notify, filters) =>
+        set((s) => {
+          const f = filters ?? s.homeFilters;
+          const seen = DEMO_PROFILES.filter((p) => matches(p, f)).map((p) => p.id);
+          const item: SavedSearch = { id: uid(), name: name.trim().slice(0, 40) || "Meine Suche", filters: f, createdAt: now(), seen, notify };
+          return { savedSearches: [item, ...s.savedSearches].slice(0, 10) };
+        }),
+      removeSearch: (id) => set((s) => ({ savedSearches: s.savedSearches.filter((x) => x.id !== id) })),
+      markSearchSeen: (id, ids) => set((s) => ({ savedSearches: s.savedSearches.map((x) => (x.id === id ? { ...x, seen: [...new Set([...x.seen, ...ids])] } : x)) })),
+      setSpendLimit: (tokens) =>
+        set((s) => {
+          const next = tokens && tokens > 0 ? Math.round(tokens) : null;
+          const loosening = s.spendLimit !== null && (next === null || next > s.spendLimit);
+          // Senken oder erstmals setzen: sofort. Erhöhen oder aufheben: erst nach 24 Stunden.
+          if (!loosening) return { spendLimit: next, spendLimitPending: null };
+          return { spendLimitPending: { value: next, effectiveAt: new Date(Date.now() + 864e5).toISOString() } };
+        }),
+      clearSpendNotice: () => set({ spendNotice: null }),
+      buySnapshot: (profileId) => {
+        const p = getProfile(profileId);
+        const r = get().spend(15, "tip", `Snapshot aus der Live-Show von ${p?.displayName ?? ""}`, profileId);
+        if (r.ok) set((s) => ({ snapshots: [{ id: uid(), profileId, at: now(), variant: 40 + s.snapshots.length }, ...s.snapshots] }));
+        return r;
+      },
+      buySneakPeek: (profileId, tokens, seconds) => {
+        const p = getProfile(profileId);
+        const r = get().spend(tokens, "private_show", `Sneak Peek in die Private Show von ${p?.displayName ?? ""}`, profileId);
+        if (r.ok) set((s) => ({ sneakPeeks: [{ profileId, until: new Date(Date.now() + seconds * 1000).toISOString() }, ...s.sneakPeeks.filter((x) => x.profileId !== profileId)] }));
+        return r;
+      },
+      sendGift: (profileId, gift) => {
+        const p = getProfile(profileId);
+        return get().spend(gift.tokens, "tip", `Geschenk „${gift.label}“ an ${p?.displayName ?? ""}`, profileId);
+      },
 
       setAgeVerified: (via) => set({ ageVerified: true, ageVerifiedVia: via }),
 
@@ -548,6 +644,18 @@ export const useStore = create<State>()(
       spend: (tokens, kind, label, profileId) => {
         const s = get();
         if (!s.user) return { ok: false, reason: "auth" };
+        if (s.spendLimitPending && new Date(s.spendLimitPending.effectiveAt).getTime() <= Date.now()) {
+          set({ spendLimit: s.spendLimitPending.value, spendLimitPending: null });
+          return get().spend(tokens, kind, label, profileId);
+        }
+        if (s.spendLimit) {
+          const month = new Date().toISOString().slice(0, 7);
+          const spent = s.transactions.filter((t) => t.tokens < 0 && t.at.slice(0, 7) === month).reduce((a, t) => a - t.tokens, 0);
+          if (spent + tokens > s.spendLimit) {
+            set({ spendNotice: `Dein Monatslimit von ${s.spendLimit} Tokens ist erreicht (bisher ${spent} ausgegeben). Du kannst es im Konto ändern – eine Erhöhung gilt erst nach 24 Stunden.` });
+            return { ok: false, reason: "limit" };
+          }
+        }
         if (s.balance < tokens) {
           set({ topUpOpen: true });
           return { ok: false, reason: "insufficient" };
@@ -959,8 +1067,10 @@ export const useStore = create<State>()(
         if (get().isSubscribed(profileId)) return { ok: true };
         if (!trial) {
           const plan = [0, 0, 0.1, 0.1, 0.1, 0.1, 0.2][months] ?? 0;
-          const tokens = Math.round(subscriptionTokens(p.subscriptionEur) * months * (1 - plan));
-          const r = get().spend(tokens, "subscription", `Abo ${p.displayName} (${months} Monat${months > 1 ? "e" : ""})`, profileId);
+          // Abo-Aktion der Anbieterin: Rabatt auf den ersten Monat (nur beim Monatsabo)
+          const promo = months === 1 ? activePromo(p, get().subscriptions, profileId) : undefined;
+          const tokens = Math.round(subscriptionTokens(p.subscriptionEur) * months * (1 - plan) * (promo ? 1 - promo.percent / 100 : 1));
+          const r = get().spend(tokens, "subscription", `Abo ${p.displayName} (${months} Monat${months > 1 ? "e" : ""})${promo ? ` · Aktion −${promo.percent} %` : ""}`, profileId);
           if (!r.ok) return r;
         }
         const until = new Date(Date.now() + (trial ? 7 : 30 * months) * 864e5).toISOString();

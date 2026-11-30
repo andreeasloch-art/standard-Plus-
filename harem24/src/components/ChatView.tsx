@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BadgeCheck, Coins, Heart, ImagePlus, Languages, Lock, Mic, MoreVertical, Send, Square, Timer, Video } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Coins, Heart, ImagePlus, Languages, Lock, Mic, MoreVertical, Send, Square, Timer, Video, ShieldAlert } from "lucide-react";
 import { tipBeforeFirstMessage } from "@/lib/extras";
 import { useUI } from "@/lib/ui";
 import { useT } from "@/lib/i18n";
 import { useTranslated } from "@/lib/translate";
 import { TipButton } from "./tips/Tips";
+import { scanMessage } from "@/lib/safety";
 import { getProfile } from "@/lib/demo-data";
 import { useStore } from "@/lib/store";
 import { cn, tokensToEur } from "@/lib/utils";
@@ -28,6 +29,8 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
   const unlockMessage = useStore((s) => s.unlockMessage);
   const block = useStore((s) => s.block);
   const [text, setText] = useState("");
+  /** Warnung vor dem Senden (Kontaktdaten) bzw. Sperre (Zahlung außerhalb) */
+  const [risk, setRisk] = useState<{ block: boolean; reasons: string[]; confirmedFor?: string } | null>(null);
   const [autoTranslate, setAutoTranslate] = useState(false);
   const openSheet = useUI((s) => s.open);
   const { lang } = useT();
@@ -94,7 +97,13 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
     e.preventDefault();
     const t = text.trim();
     if (!t || !canSend) return;
-    if (deliver({ kind: "text", text: t })) setText("");
+    const scan = scanMessage(t);
+    if (scan.block) return setRisk({ block: true, reasons: scan.reasons });
+    if (scan.warn && risk?.confirmedFor !== t) return setRisk({ block: false, reasons: scan.reasons });
+    if (deliver({ kind: "text", text: t })) {
+      setText("");
+      setRisk(null);
+    }
   };
 
 
@@ -217,6 +226,20 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
             </button>
           </div>
         )}
+        {risk && (
+          <div role="alert" className={cn("mb-2 rounded-2xl p-3 text-sm", risk.block ? "bg-red-50 text-red-800" : "bg-champagne/15 text-ink")}>
+            <b className="flex items-center gap-1.5"><ShieldAlert className="h-4 w-4" /> {risk.block ? "Nicht gesendet – Schutz vor Abzocke" : "Kurz prüfen"}</b>
+            <p className="mt-1 text-xs leading-snug">
+              {risk.block
+                ? `Deine Nachricht enthält: ${risk.reasons.join(", ")}. Zahlungen laufen bei Harem24 nur über die Plattform – dann bist du bei Problemen abgesichert und bekommst dein Geld zurück.`
+                : `Deine Nachricht enthält: ${risk.reasons.join(", ")}. Außerhalb von Harem24 können wir dich nicht schützen – teile Kontaktdaten am besten erst nach einer bestätigten Buchung.`}
+            </p>
+            <div className="mt-2 flex gap-2">
+              {!risk.block && <button type="button" className="btn btn-ghost !py-1.5 text-xs" onClick={() => setRisk({ ...risk, confirmedFor: text.trim() })}>Verstanden, trotzdem senden</button>}
+              <button type="button" className="btn btn-ghost !py-1.5 text-xs" onClick={() => setRisk(null)}>{risk.block ? "OK" : "Ändern"}</button>
+            </div>
+          </div>
+        )}
         <form onSubmit={onSend} className="flex items-center gap-1.5">
           <TipButton profileId={profile.id} context="nachricht" convId={conv.id} className="!h-10 !w-10" />
           <button type="button" className="btn btn-ghost !p-2.5" onClick={() => fileRef.current?.click()} aria-label="Bild senden" disabled={!canSend}>
@@ -288,6 +311,11 @@ function Bubble({
       <div className={cn("max-w-[78%] rounded-2xl px-3.5 py-2 text-sm", mine ? "rounded-br-sm bg-magenta text-white" : "rounded-bl-sm bg-base-3")}>
         {m.auto && <p className="mb-1 text-[10px] uppercase tracking-wider text-muted">Automatische Begrüßung von {name}</p>}
         {m.kind === "text" && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
+        {m.kind === "text" && !mine && scanMessage(m.text).reasons.length > 0 && (
+          <p className="mt-1.5 flex items-start gap-1 rounded-lg bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">
+            <ShieldAlert className="mt-0.5 h-3 w-3 shrink-0" /> Achtung: Bezahle nie außerhalb von Harem24 und gib keine Gutscheincodes weiter.
+          </p>
+        )}
         {tr && (
           <p className="mt-1 border-t border-ink/10 pt-1 text-xs text-muted">
             {tr.available ? <>🌐 {tr.text}</> : "🌐 Übersetzung nicht verfügbar (DeepL-Schlüssel fehlt)"}
