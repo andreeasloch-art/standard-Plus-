@@ -9,6 +9,7 @@ import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { DEMO_PROFILES } from "@/lib/demo-data";
 import { LANGS, useT } from "@/lib/i18n";
+import { scheduleOf } from "@/lib/extras";
 import { AgeGate } from "./AgeGate";
 import { Logo } from "./Logo";
 import { SheetHost } from "./sheets/SheetHost";
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileNav />
       <SheetHost />
       <LiveNotifier />
+      <BackgroundJobs />
     </>
   );
 }
@@ -236,5 +238,37 @@ function LiveNotifier() {
       sessionStorage.setItem(key, JSON.stringify([...done]));
     } catch {}
   }, [favorites, notify, user]);
+  return null;
+}
+
+/** Erinnerungen an Sendeplan-Termine (Push) und Sicherheits-Check-ins prüfen */
+function BackgroundJobs() {
+  const reminders = useStore((s) => s.reminders);
+  const notify = useStore((s) => s.notify);
+  const sweepCheckins = useStore((s) => s.sweepCheckins);
+  useEffect(() => {
+    const run = () => {
+      sweepCheckins();
+      let done: string[] = [];
+      try {
+        done = JSON.parse(sessionStorage.getItem("h24-reminded") ?? "[]");
+      } catch {}
+      DEMO_PROFILES.forEach((p) =>
+        scheduleOf(p).forEach((s) => {
+          const mins = (new Date(s.start).getTime() - Date.now()) / 6e4;
+          if (reminders.includes(s.id) && mins <= 10 && mins > -30 && !done.includes(s.id)) {
+            notify(`${p.displayName}: „${s.title}“ ${mins > 0 ? `startet in ${Math.ceil(mins)} Min.` : "läuft jetzt"}`, `/profil/${p.slug}`);
+            done.push(s.id);
+          }
+        }),
+      );
+      try {
+        sessionStorage.setItem("h24-reminded", JSON.stringify(done));
+      } catch {}
+    };
+    run();
+    const t = setInterval(run, 30_000);
+    return () => clearInterval(t);
+  }, [reminders, notify, sweepCheckins]);
   return null;
 }

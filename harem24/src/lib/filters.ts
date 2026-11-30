@@ -6,9 +6,10 @@
 import type { Profile } from "./types";
 import { productsOf } from "./shop";
 import { minPrice } from "./utils";
+import { activeTourOf, duoPartnerOf } from "./extras";
 
-export type QuickKey = "verified" | "new" | "video" | "reviews" | "independent" | "tour" | "today";
-export const QUICK_KEYS: QuickKey[] = ["verified", "new", "video", "reviews", "independent", "tour", "today"];
+export type QuickKey = "verified" | "new" | "video" | "reviews" | "independent" | "tour" | "today" | "recent";
+export const QUICK_KEYS: QuickKey[] = ["verified", "new", "video", "reviews", "independent", "tour", "today", "recent"];
 
 export type ServiceKey = "erotik" | "begleitung" | "travel" | "sugar" | "live" | "shop";
 export const SERVICE_KEYS: ServiceKey[] = ["erotik", "begleitung", "travel", "sugar", "live", "shop"];
@@ -73,9 +74,13 @@ const COUNTRY_OF_CITY = new Map(COUNTRIES.flatMap((c) => c.cities.map((city) => 
 /** Wo ist das Profil gerade? Heimatstadt – oder bei „Auf Reisen“ das Reiseziel. */
 export function locationsOf(p: Profile): { city: string; country: string }[] {
   const out = [{ city: p.city, country: COUNTRY_OF_CITY.get(p.city) ?? "Deutschland" }];
-  if (p.status === "traveling" && p.travelDestination) out.push({ city: p.travelDestination, country: COUNTRY_OF_CITY.get(p.travelDestination) ?? "" });
+  const tour = activeTourOf(p.id);
+  const dest = tour?.city ?? (p.status === "traveling" ? p.travelDestination : undefined);
+  if (dest && dest !== p.city) out.push({ city: dest, country: COUNTRY_OF_CITY.get(dest) ?? "" });
   return out;
 }
+
+export const isOnTour = (p: Profile) => p.status === "traveling" || !!activeTourOf(p.id);
 
 export function countByCity(profiles: Profile[]) {
   const m = new Map<string, number>();
@@ -89,10 +94,15 @@ export const profileTags = (p: Profile) => ({
   verified: p.verified,
   new: isNew(p),
   video: p.hasVideo,
-  tour: p.status === "traveling",
+  tour: isOnTour(p),
+  duo: !!duoPartnerOf(p.id),
 });
 
-function quickMatch(p: Profile, k: QuickKey) {
+export interface MatchCtx {
+  recent: string[];
+}
+
+function quickMatch(p: Profile, k: QuickKey, ctx?: MatchCtx) {
   switch (k) {
     case "verified":
       return p.verified;
@@ -105,7 +115,9 @@ function quickMatch(p: Profile, k: QuickKey) {
     case "independent":
       return p.independent;
     case "tour":
-      return p.status === "traveling";
+      return isOnTour(p);
+    case "recent":
+      return !!ctx?.recent.includes(p.id);
     case "today":
       return p.status === "available_today" || p.status === "online" || p.status === "live";
   }
@@ -137,12 +149,12 @@ export function groupValues(p: Profile, g: GroupKey): string[] {
 
 const inRange = (v: number, [a, b]: [number, number], bounds: [number, number]) => (a <= bounds[0] || v >= a) && (b >= bounds[1] || v <= b);
 
-export function matches(p: Profile, f: HomeFilters, except?: GroupKey) {
+export function matches(p: Profile, f: HomeFilters, except?: GroupKey, ctx?: MatchCtx) {
   if (f.country || f.city) {
     const locs = locationsOf(p);
     if (f.city ? !locs.some((l) => l.city === f.city) : !locs.some((l) => l.country === f.country)) return false;
   }
-  if (!f.quick.every((k) => quickMatch(p, k))) return false;
+  if (!f.quick.every((k) => quickMatch(p, k, ctx))) return false;
   if (!inRange(p.age, f.age, BOUNDS.age)) return false;
   const price = minPrice(p);
   if (price > 0 && !inRange(price, f.price, BOUNDS.price)) return false;
@@ -160,8 +172,8 @@ export function matches(p: Profile, f: HomeFilters, except?: GroupKey) {
 }
 
 /** Optionen einer Gruppe mit Trefferzahl (facettiert) */
-export function facet(all: Profile[], f: HomeFilters, g: GroupKey) {
-  const base = all.filter((p) => matches(p, f, g));
+export function facet(all: Profile[], f: HomeFilters, g: GroupKey, ctx?: MatchCtx) {
+  const base = all.filter((p) => matches(p, f, g, ctx));
   const options = new Map<string, number>();
   all.forEach((p) => groupValues(p, g).forEach((v) => options.has(v) || options.set(v, 0)));
   base.forEach((p) => groupValues(p, g).forEach((v) => options.set(v, (options.get(v) ?? 0) + 1)));

@@ -9,6 +9,7 @@ import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { ProfileVisual } from "../ProfileVisual";
+import { TipButton } from "../tips/Tips";
 
 function ago(iso: string) {
   const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 6e4));
@@ -185,9 +186,10 @@ export function StoryViewer({ order, index, depth, sid }: { order: string[]; ind
         {item.caption && <p className="relative z-10 px-5 pb-4 text-center font-serif text-2xl text-white drop-shadow">{item.caption}</p>}
 
         {/* Aktionen */}
-        <div className="relative z-10 grid grid-cols-2 gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="relative z-10 grid grid-cols-[1fr_1fr_auto] gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button onClick={() => open({ t: "profile", id: profileId })} className="btn glass !rounded-2xl !py-3 text-white"><UserRound className="h-4 w-4" /> Profil ansehen</button>
           <button onClick={() => open({ t: "profile", id: profileId, tab: "chat" })} className="btn btn-primary !rounded-2xl !py-3"><MessageCircle className="h-4 w-4" /> Nachricht senden</button>
+          <TipButton profileId={profileId} context="story" size="lg" className="!h-[46px] !w-[46px]" />
         </div>
       </div>
     </div>

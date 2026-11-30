@@ -17,6 +17,10 @@ const KIND_LABEL: Record<string, string> = {
   subscription: "Abo",
   shop_order: "Shop",
   boost: "Boost",
+  ticket: "Ticket-Show",
+  gift: "Geschenk",
+  game: "Spiel",
+  plus: "Plus",
 };
 
 export default function WalletPage() {

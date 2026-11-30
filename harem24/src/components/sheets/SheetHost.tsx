@@ -11,6 +11,8 @@ import { MatchSheet, ReportSheet, SearchSheet, SubscribeSheet, SwipeSheet, Walle
 import { DashPanelSheet } from "./DashPanels";
 import { StoryViewer } from "../stories/StoryViewer";
 import { FilterSheet, LocationSheet } from "./HomeSheets";
+import { AgencySheet, VoteSheet } from "./ExtraSheets";
+import { TipSheet } from "../tips/Tips";
 
 export function SheetHost() {
   const stack = useUI((s) => s.stack);
@@ -63,6 +65,12 @@ export function SheetHost() {
             return <SwipeSheet key={k} depth={i} />;
           case "report":
             return <ReportSheet key={k} id={s.id} />;
+          case "tip":
+            return <TipSheet key={k} profileId={s.profileId} context={s.context} convId={s.convId} preset={s.preset} depth={i} />;
+          case "vote":
+            return <VoteSheet key={k} depth={i} />;
+          case "agency":
+            return <AgencySheet key={k} id={s.id} depth={i} />;
           case "location":
             return <LocationSheet key={k} depth={i} />;
           case "filters":

@@ -112,8 +112,9 @@ export function FilterSheet({ depth }: { depth: number }) {
   const set = useStore((s) => s.setHomeFilters);
   const reset = useStore((s) => s.resetHomeFilters);
   const blocked = useStore((s) => s.blocked);
+  const recent = useStore((s) => s.recentlyViewed);
   const all = useMemo(() => DEMO_PROFILES.filter((p) => !blocked.includes(p.id)), [blocked]);
-  const total = useMemo(() => all.filter((p) => matches(p, f)).length, [all, f]);
+  const total = useMemo(() => all.filter((p) => matches(p, f, undefined, { recent })).length, [all, f, recent]);
 
   const label = (g: GroupKey, val: string) => {
     if (g === "service") return t(`s_${val}` as I18nKey);
@@ -148,7 +149,7 @@ export function FilterSheet({ depth }: { depth: number }) {
         <RangeSlider label={t("g_height")} min={BOUNDS.height[0]} max={BOUNDS.height[1]} value={f.height} onChange={(height) => set({ height })} format={(x) => `${x} cm`} />
       </Group>
       {GROUPS.map(({ key, label: lk }) => {
-        const opts = facet(all, f, key);
+        const opts = facet(all, f, key, { recent });
         const ordered = key === "service" ? SERVICE_KEYS.map((s) => opts.find(([o]) => o === s) ?? ([s, 0] as [string, number])) : opts;
         const selected = f[key] as string[];
         return (

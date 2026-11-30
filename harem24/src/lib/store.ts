@@ -15,6 +15,7 @@ import {
 } from "./bookings";
 import { getProduct, subscriptionTokens, type ProductKind } from "./shop";
 import { DEFAULT_HOME_FILTERS, type HomeFilters } from "./filters";
+import { PLUS_TOKENS } from "./extras";
 import { BOOST_PACKAGES, type Boost, type BoostAudience, type BoostKind } from "./boost";
 import type {
   ChatMessage,
@@ -98,6 +99,8 @@ export interface Order {
 export interface MyContent {
   id: string;
   kind: "image" | "video";
+  /** upload = hochgeladen, aufnahme = Stream-Aufnahme */
+  source?: "upload" | "aufnahme";
   title: string;
   visibility: "public" | "abo" | "ppv";
   ppvTokens?: number;
@@ -137,6 +140,34 @@ export interface ShowRequest {
   perMin: number;
   status: "angefragt";
   at: string;
+}
+
+export interface Tip {
+  id: string;
+  profileId: string;
+  tokens: number;
+  context: "profil" | "beitrag" | "story" | "nachricht" | "stream";
+  message?: string;
+  menuItem?: string;
+  at: string;
+}
+
+export interface SafetyCheckin {
+  id: string;
+  place: string;
+  until: string;
+  status: "aktiv" | "sicher" | "alarm";
+  at: string;
+}
+
+export interface BlacklistEntry {
+  id: string;
+  client: string;
+  reason: string;
+  details: string;
+  status: "in_pruefung" | "freigegeben";
+  at: string;
+  example?: boolean;
 }
 
 export type UserReview = Review & { profileId: string; bookingId: string };
@@ -179,6 +210,23 @@ interface State {
   myContent: MyContent[];
   myProducts: MyProduct[];
   myBoosts: Boost[];
+  tips: Tip[];
+  recentlyViewed: string[];
+  tickets: string[];
+  reminders: string[];
+  modelVote?: { month: string; profileId: string };
+  pollVotes: Record<string, number>;
+  likedPosts: string[];
+  gifts: { id: string; profileId: string; wishId: string; at: string }[];
+  plusUntil?: string;
+  myTipMenu: { id: string; label: string; tokens: number }[];
+  myTipGoal: { title: string; target: number };
+  myTipFirst: number;
+  myTours: { id: string; city: string; from: string; to: string }[];
+  blacklist: BlacklistEntry[];
+  trustedContact: { name: string; phone: string };
+  checkins: SafetyCheckin[];
+  vaultStories: string[];
   /** Story-IDs, die angesehen wurden */
   seenStories: string[];
 
@@ -225,6 +273,27 @@ interface State {
   requestShow: (profileId: string, kind: "private" | "exklusiv" | "videochat") => void;
   buyBoost: (input: { kind: BoostKind; hours: number; city?: string; audience: BoostAudience; startsAt?: string }) => SpendResult;
   markStorySeen: (storyId: string) => void;
+  sendTip: (t: Omit<Tip, "id" | "at">, convId?: string) => SpendResult;
+  markViewed: (profileId: string) => void;
+  buyTicket: (slotId: string, profileId: string, tokens: number, title: string) => SpendResult;
+  toggleReminder: (slotId: string) => void;
+  voteModel: (profileId: string) => void;
+  votePoll: (postId: string, option: number) => void;
+  toggleLikePost: (postId: string) => void;
+  giftWish: (profileId: string, wishId: string, eur: number, title: string) => SpendResult;
+  subscribePlan: (profileId: string, months: number, trial: boolean) => SpendResult;
+  buyPlus: () => SpendResult;
+  setTipMenu: (m: State["myTipMenu"]) => void;
+  setTipGoal: (g: State["myTipGoal"]) => void;
+  setTipFirst: (tokens: number) => void;
+  addTour: (t: { city: string; from: string; to: string }) => void;
+  removeTour: (id: string) => void;
+  addBlacklist: (e: { client: string; reason: string; details: string }) => void;
+  setTrustedContact: (c: { name: string; phone: string }) => void;
+  startCheckin: (place: string, until: string) => void;
+  confirmSafe: (id: string) => void;
+  sweepCheckins: () => void;
+  vaultToStory: (contentId: string) => void;
   setProvider: (patch: Partial<ProviderSettings>) => void;
   addContent: (c: Omit<MyContent, "id" | "at" | "status">) => void;
   addMyProduct: (p: Omit<MyProduct, "id" | "at">) => void;
@@ -298,6 +367,27 @@ export const useStore = create<State>()(
       myContent: [],
       myProducts: [],
       myBoosts: [],
+      tips: [],
+      recentlyViewed: [],
+      tickets: [],
+      reminders: [],
+      pollVotes: {},
+      likedPosts: [],
+      gifts: [],
+      myTipMenu: [
+        { id: "m1", label: "Wunschfoto", tokens: 20 },
+        { id: "m2", label: "Persönlicher Gruß", tokens: 30 },
+      ],
+      myTipGoal: { title: "Neues Outfit für den Stream", target: 300 },
+      myTipFirst: 0,
+      myTours: [],
+      blacklist: [
+        { id: "bl-ex1", client: "kunde_8812", reason: "Nicht erschienen", details: "Termin bestätigt, Hotel gebucht, nicht erschienen und nicht abgesagt.", status: "freigegeben", at: new Date(Date.now() - 6 * 864e5).toISOString(), example: true },
+        { id: "bl-ex2", client: "m_rhein", reason: "Grenzen missachtet", details: "Hat wiederholt No-Gos ignoriert, Termin abgebrochen.", status: "freigegeben", at: new Date(Date.now() - 20 * 864e5).toISOString(), example: true },
+      ],
+      trustedContact: { name: "", phone: "" },
+      checkins: [],
+      vaultStories: [],
       seenStories: [],
 
       setAgeVerified: (via) => set({ ageVerified: true, ageVerifiedVia: via }),
@@ -705,6 +795,95 @@ export const useStore = create<State>()(
       addContent: (c) => set((st) => ({ myContent: [{ ...c, id: uid(), at: now(), status: "in_pruefung" }, ...st.myContent] })),
       addMyProduct: (pr) => set((st) => ({ myProducts: [{ ...pr, id: uid(), at: now() }, ...st.myProducts] })),
       removeMyProduct: (id) => set((st) => ({ myProducts: st.myProducts.filter((x) => x.id !== id) })),
+
+      sendTip: (t, convId) => {
+        const p = getProfile(t.profileId);
+        if (!p) return { ok: true };
+        const r = get().spend(t.tokens, "tip", `Trinkgeld an ${p.displayName}${t.menuItem ? ` – ${t.menuItem}` : ""}`, t.profileId);
+        if (r.ok) {
+          set((st) => ({ tips: [{ ...t, id: uid(), at: now() }, ...st.tips].slice(0, 500) }));
+          const cid = convId ?? (t.context === "nachricht" ? get().ensureConversation(t.profileId) : undefined);
+          if (cid) get().sendMessage(cid, { kind: "tip", tokens: t.tokens, text: t.message || t.menuItem });
+        }
+        return r;
+      },
+
+      markViewed: (profileId) => set((st) => ({ recentlyViewed: [profileId, ...st.recentlyViewed.filter((x) => x !== profileId)].slice(0, 30) })),
+
+      buyTicket: (slotId, profileId, tokens, title) => {
+        if (get().tickets.includes(slotId)) return { ok: true };
+        const r = get().spend(tokens, "ticket", `Ticket: ${title} (${getProfile(profileId)?.displayName})`, profileId);
+        if (r.ok) {
+          set((st) => ({ tickets: [...st.tickets, slotId], reminders: st.reminders.includes(slotId) ? st.reminders : [...st.reminders, slotId] }));
+          get().notify(`Ticket gekauft: ${title}. Wir erinnern dich zum Start.`);
+        }
+        return r;
+      },
+
+      toggleReminder: (slotId) => set((st) => ({ reminders: st.reminders.includes(slotId) ? st.reminders.filter((x) => x !== slotId) : [...st.reminders, slotId] })),
+
+      voteModel: (profileId) => {
+        const month = new Date().toISOString().slice(0, 7);
+        if (get().modelVote?.month === month) return;
+        set({ modelVote: { month, profileId } });
+        get().notify(`Danke! Deine Stimme für ${getProfile(profileId)?.displayName} als Model des Monats ist gezählt.`);
+      },
+
+      votePoll: (postId, option) => set((st) => (postId in st.pollVotes ? {} : { pollVotes: { ...st.pollVotes, [postId]: option } })),
+      toggleLikePost: (postId) => set((st) => ({ likedPosts: st.likedPosts.includes(postId) ? st.likedPosts.filter((x) => x !== postId) : [...st.likedPosts, postId] })),
+
+      giftWish: (profileId, wishId, eur, title) => {
+        const r = get().spend(Math.round(eur * 10), "gift", `Geschenk: ${title} (${getProfile(profileId)?.displayName})`, profileId);
+        if (r.ok) {
+          set((st) => ({ gifts: [{ id: uid(), profileId, wishId, at: now() }, ...st.gifts] }));
+          get().notify(`Dein Geschenk „${title}“ wird anonym über Harem24 versendet.`);
+        }
+        return r;
+      },
+
+      subscribePlan: (profileId, months, trial) => {
+        const p = getProfile(profileId);
+        if (!p) return { ok: true };
+        if (get().isSubscribed(profileId)) return { ok: true };
+        if (!trial) {
+          const plan = [0, 0, 0.1, 0.1, 0.1, 0.1, 0.2][months] ?? 0;
+          const tokens = Math.round(subscriptionTokens(p.subscriptionEur) * months * (1 - plan));
+          const r = get().spend(tokens, "subscription", `Abo ${p.displayName} (${months} Monat${months > 1 ? "e" : ""})`, profileId);
+          if (!r.ok) return r;
+        }
+        const until = new Date(Date.now() + (trial ? 7 : 30 * months) * 864e5).toISOString();
+        set((st) => ({ subscriptions: [...st.subscriptions.filter((x) => x.profileId !== profileId), { profileId, until }] }));
+        get().notify(trial ? `Probe-Abo bei ${p.displayName} aktiv – 7 Tage kostenlos, endet automatisch.` : `Du hast ${p.displayName} für ${months} Monat${months > 1 ? "e" : ""} abonniert.`);
+        return { ok: true };
+      },
+
+      buyPlus: () => {
+        const r = get().spend(PLUS_TOKENS, "plus", "Plus-Mitgliedschaft (1 Monat)");
+        if (r.ok) {
+          const base = Math.max(Date.now(), new Date(get().plusUntil ?? 0).getTime());
+          set((st) => ({ plusUntil: new Date(base + 30 * 864e5).toISOString(), user: st.user ? { ...st.user, premium: true } : st.user }));
+          get().notify("Willkommen bei Plus: werbefrei, Inkognito-Modus und Vorabzugang sind aktiv.");
+        }
+        return r;
+      },
+
+      setTipMenu: (myTipMenu) => set({ myTipMenu }),
+      setTipGoal: (myTipGoal) => set({ myTipGoal }),
+      setTipFirst: (myTipFirst) => set({ myTipFirst }),
+      addTour: (t) => set((st) => ({ myTours: [...st.myTours, { ...t, id: uid() }].sort((a, b) => a.from.localeCompare(b.from)) })),
+      removeTour: (id) => set((st) => ({ myTours: st.myTours.filter((x) => x.id !== id) })),
+      addBlacklist: (e) => set((st) => ({ blacklist: [{ ...e, id: uid(), status: "in_pruefung", at: now() }, ...st.blacklist] })),
+      setTrustedContact: (trustedContact) => set({ trustedContact }),
+      startCheckin: (place, until) => set((st) => ({ checkins: [{ id: uid(), place, until, status: "aktiv", at: now() }, ...st.checkins] })),
+      confirmSafe: (id) => set((st) => ({ checkins: st.checkins.map((c) => (c.id === id ? { ...c, status: "sicher" } : c)) })),
+      sweepCheckins: () => {
+        const due = get().checkins.filter((c) => c.status === "aktiv" && new Date(c.until).getTime() + 15 * 6e4 < Date.now());
+        if (!due.length) return;
+        set((st) => ({ checkins: st.checkins.map((c) => (due.some((d) => d.id === c.id) ? { ...c, status: "alarm" } : c)) }));
+        const tc = get().trustedContact;
+        due.forEach((c) => get().notify(`⚠️ Keine Rückmeldung nach Termin „${c.place}“ – Alarm an ${tc.name || "deine Vertrauensperson"} gesendet (Demo).`, "/anbieter"));
+      },
+      vaultToStory: (contentId) => set((st) => (st.vaultStories.includes(contentId) ? {} : { vaultStories: [...st.vaultStories, contentId] })),
 
       setFilters: (f) => set((s) => ({ filters: { ...s.filters, ...f } })),
       resetFilters: () => set({ filters: DEFAULT_FILTERS }),

@@ -7,7 +7,7 @@ import { getProduct, PRODUCT_KIND_LABELS } from "@/lib/shop";
 import { useStore } from "@/lib/store";
 import { cn, tokensToEur } from "@/lib/utils";
 import { ProfileVisual } from "../ProfileVisual";
-import { LoginHint } from "./ProfileSheet";
+import { LoginHint } from "../LoginHint";
 
 /** Produktdetail – erscheint direkt im Shop-Tab des Anbieter-Profils */
 export function ProductDetail({ id, onBack }: { id: string; onBack: () => void }) {

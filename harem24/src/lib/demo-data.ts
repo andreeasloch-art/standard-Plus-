@@ -133,7 +133,7 @@ export const DEMO_PROFILES: Profile[] = seeds.map((s, i) => ({
   hasVideo: i % 3 !== 1,
   independent: i % 3 !== 2,
   origin: ORIGINS[i] ?? "Deutschland",
-  travelRange: s.offers.includes("travel") ? (i % 2 ? "weltweit" : "europa") : i % 2 ? "deutschland" : "lokal",
+  travelRange: s.offers.includes("travel") ? (i % 2 ? "weltweit" : "europa") : "lokal",
   isDemo: true,
 }));
 

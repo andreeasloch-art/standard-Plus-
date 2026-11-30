@@ -3,8 +3,8 @@
 import { create } from "zustand";
 
 export type CategoryKey = "live" | "escort" | "sugar" | "shop";
-export type ProfileTab = "about" | "gallery" | "escort" | "video" | "chat" | "shop";
-export type DashPanel = "termine" | "chats" | "upload" | "shop" | "einnahmen" | "live" | "boost" | "profil";
+export type ProfileTab = "about" | "gallery" | "escort" | "video" | "chat" | "shop" | "schedule" | "reviews" | "wishlist";
+export type DashPanel = "termine" | "chats" | "upload" | "shop" | "einnahmen" | "live" | "boost" | "profil" | "tipmenu" | "vault" | "fans" | "blacklist" | "safety" | "referral" | "tours";
 
 export type SheetSpec =
   | { t: "category"; key: CategoryKey }
@@ -19,6 +19,9 @@ export type SheetSpec =
   | { t: "dash"; panel: DashPanel }
   | { t: "story"; order: string[]; index: number }
   | { t: "location" }
+  | { t: "tip"; profileId: string; context: "profil" | "beitrag" | "story" | "nachricht" | "stream"; convId?: string; preset?: string }
+  | { t: "vote" }
+  | { t: "agency"; id: string }
   | { t: "filters" };
 
 interface UIState {

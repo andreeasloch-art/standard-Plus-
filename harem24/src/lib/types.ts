@@ -74,7 +74,7 @@ export interface Profile {
   /** unabhängig (ohne Agentur) */
   independent: boolean;
   origin: string;
-  travelRange: "lokal" | "deutschland" | "europa" | "weltweit";
+  travelRange: "lokal" | "europa" | "weltweit";
   /** Demo-Datensatz – in Produktion kommen Profile ausschließlich aus verifizierten Accounts. */
   isDemo: true;
 }
@@ -111,7 +111,11 @@ export type TxKind =
   | "private_show"
   | "subscription"
   | "shop_order"
-  | "boost";
+  | "boost"
+  | "ticket"
+  | "gift"
+  | "game"
+  | "plus";
 
 export interface Transaction {
   id: string;
@@ -154,5 +158,7 @@ export interface User {
   city: string;
   premium: boolean;
   incognito: boolean;
+  /** Kurzvorstellung für Anbieter:innen (Kundenprofil) */
+  clientIntro?: { text: string; ageRange: string; languages: string[] };
   verification: VerificationState;
 }

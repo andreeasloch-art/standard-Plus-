@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BadgeCheck, Coins, Gift, ImagePlus, Lock, Mic, MoreVertical, Send, Square, Timer, Video } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Coins, Heart, ImagePlus, Languages, Lock, Mic, MoreVertical, Send, Square, Timer, Video } from "lucide-react";
+import { tipBeforeFirstMessage } from "@/lib/extras";
+import { useUI } from "@/lib/ui";
+import { useT } from "@/lib/i18n";
+import { useTranslated } from "@/lib/translate";
+import { TipButton } from "./tips/Tips";
 import { getProfile } from "@/lib/demo-data";
 import { useStore } from "@/lib/store";
 import { cn, tokensToEur } from "@/lib/utils";
@@ -12,7 +17,6 @@ import { ProfileVisual } from "@/components/ProfileVisual";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ReportDialog } from "@/components/ReportDialog";
 
-const TIPS = [10, 25, 50, 100];
 
 export function ChatView({ convId: id, embedded = false }: { convId: string; embedded?: boolean }) {
   const router = useRouter();
@@ -24,7 +28,9 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
   const unlockMessage = useStore((s) => s.unlockMessage);
   const block = useStore((s) => s.block);
   const [text, setText] = useState("");
-  const [tipOpen, setTipOpen] = useState(false);
+  const [autoTranslate, setAutoTranslate] = useState(false);
+  const openSheet = useUI((s) => s.open);
+  const { lang } = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -69,7 +75,9 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
       </div>
     );
 
-  const canSend = pricing.mode !== "per_minute" || !!minuteSession;
+  const tipFirst = tipBeforeFirstMessage(profile);
+  const gated = tipFirst > 0 && !conv.messages.some((m) => m.from === "me");
+  const canSend = !gated && (pricing.mode !== "per_minute" || !!minuteSession);
 
   /** Kosten pro Nachricht abbuchen (falls eingestellt) und Nachricht senden */
   const deliver = (msg: Omit<ChatMessage, "id" | "at" | "from">) => {
@@ -89,11 +97,6 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
     if (deliver({ kind: "text", text: t })) setText("");
   };
 
-  const sendTip = (tokens: number) => {
-    const r = spend(tokens, "tip", `Trinkgeld an ${profile.displayName}`, profile.id);
-    if (r.ok) sendMessage(conv.id, { kind: "tip", tokens });
-    setTipOpen(false);
-  };
 
   const toggleVoice = async () => {
     if (recording) {
@@ -161,15 +164,20 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
           {pricing.mode === "per_message" && <>Jede Nachricht kostet <b className="text-gold">{pricing.tokens} Tokens</b> ({tokensToEur(pricing.tokens)})</>}
           {pricing.mode === "per_minute" && <>Minutenchat: <b className="text-gold">{pricing.tokens} Tokens/Min</b> ({tokensToEur(pricing.tokens)})</>}
         </span>
-        <span className="flex items-center gap-1 font-semibold text-gold">
-          <Coins className="h-3.5 w-3.5" /> {balance}
+        <span className="flex items-center gap-3">
+          <button onClick={() => setAutoTranslate(!autoTranslate)} className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold", autoTranslate ? "bg-magenta text-white" : "text-muted hover:text-ink")} aria-pressed={autoTranslate} title="Automatisch übersetzen">
+            <Languages className="h-3.5 w-3.5" /> Übersetzen
+          </button>
+          <span className="flex items-center gap-1 font-semibold text-gold">
+            <Coins className="h-3.5 w-3.5" /> {balance}
+          </span>
         </span>
       </div>
 
       {/* Nachrichten */}
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-base px-3 py-4">
         {conv.messages.map((m) => (
-          <Bubble key={m.id} m={m} onUnlock={() => unlockMessage(conv.id, m.id)} name={profile.displayName} watermark={`harem24 · ${user.username}`} profile={profile} />
+          <Bubble key={m.id} m={m} onUnlock={() => unlockMessage(conv.id, m.id)} name={profile.displayName} watermark={`harem24 · ${user.username}`} profile={profile} convId={conv.id} translate={autoTranslate} lang={lang} />
         ))}
         <p className="pt-2 text-center text-[11px] text-muted">
           Antworten kommen persönlich von {profile.displayName}, sobald sie online ist – keine Bots, keine Moderator:innen.
@@ -201,17 +209,16 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
             )}
           </div>
         )}
-        {tipOpen && (
-          <div className="mb-2 flex gap-2">
-            {TIPS.map((t) => (
-              <button key={t} className="btn btn-gold flex-1 !px-2" onClick={() => sendTip(t)}>{t} T</button>
-            ))}
+        {gated && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-magenta/10 px-3 py-2 text-sm">
+            <span>{profile.displayName} freut sich über ein Trinkgeld vor der ersten Nachricht (ab {tipFirst} Tokens).</span>
+            <button className="btn btn-primary !py-1.5" onClick={() => openSheet({ t: "tip", profileId: profile.id, context: "nachricht", convId: conv.id })}>
+              <Heart className="h-4 w-4 fill-white" /> Trinkgeld
+            </button>
           </div>
         )}
         <form onSubmit={onSend} className="flex items-center gap-1.5">
-          <button type="button" className="btn btn-ghost !p-2.5 text-gold" onClick={() => setTipOpen(!tipOpen)} aria-label="Trinkgeld">
-            <Gift className="h-5 w-5" />
-          </button>
+          <TipButton profileId={profile.id} context="nachricht" convId={conv.id} className="!h-10 !w-10" />
           <button type="button" className="btn btn-ghost !p-2.5" onClick={() => fileRef.current?.click()} aria-label="Bild senden" disabled={!canSend}>
             <ImagePlus className="h-5 w-5" />
           </button>
@@ -228,7 +235,7 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
           />
           <input
             className="input !rounded-full"
-            placeholder={canSend ? "Nachricht schreiben …" : "Minutenchat starten"}
+            placeholder={canSend ? "Nachricht schreiben …" : gated ? "Erst Trinkgeld senden" : "Minutenchat starten"}
             value={text}
             onChange={(e) => setText(e.target.value)}
             disabled={!canSend}
@@ -256,13 +263,20 @@ function Bubble({
   name,
   watermark,
   profile,
+  convId,
+  translate,
+  lang,
 }: {
   m: ChatMessage;
   onUnlock: () => void;
   name: string;
   watermark: string;
   profile: NonNullable<ReturnType<typeof getProfile>>;
+  convId: string;
+  translate: boolean;
+  lang: string;
 }) {
+  const tr = useTranslated(m.from === "them" ? m.text : undefined, translate, lang.toUpperCase());
   if (m.kind === "system")
     return <p className="mx-auto max-w-xs rounded-full bg-magenta/10 px-3 py-1.5 text-center text-xs text-magenta">{m.text}</p>;
 
@@ -270,10 +284,15 @@ function Bubble({
   const time = new Date(m.at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
   return (
-    <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
+    <div className={cn("group flex items-end gap-1.5", mine ? "justify-end" : "justify-start")}>
       <div className={cn("max-w-[78%] rounded-2xl px-3.5 py-2 text-sm", mine ? "rounded-br-sm bg-magenta text-white" : "rounded-bl-sm bg-base-3")}>
         {m.auto && <p className="mb-1 text-[10px] uppercase tracking-wider text-muted">Automatische Begrüßung von {name}</p>}
         {m.kind === "text" && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
+        {tr && (
+          <p className="mt-1 border-t border-ink/10 pt-1 text-xs text-muted">
+            {tr.available ? <>🌐 {tr.text}</> : "🌐 Übersetzung nicht verfügbar (DeepL-Schlüssel fehlt)"}
+          </p>
+        )}
         {m.kind === "image" && m.mediaUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={m.mediaUrl} alt="Gesendetes Bild" className="protected max-h-64 rounded-lg" onContextMenu={(e) => e.preventDefault()} />
@@ -281,9 +300,10 @@ function Bubble({
         {m.kind === "voice" && m.mediaUrl && <audio src={m.mediaUrl} controls className="h-9 max-w-56" />}
         {m.kind === "tip" && (
           <p className="flex items-center gap-1.5 font-semibold">
-            <Gift className="h-4 w-4" /> Trinkgeld: {m.tokens} Tokens
+            <Heart className="h-4 w-4 fill-current" /> Trinkgeld: {m.tokens} Tokens
           </p>
         )}
+        {m.kind === "tip" && m.text && <p className="mt-0.5 text-xs opacity-90">„{m.text}“</p>}
         {m.kind === "ppv" &&
           (m.unlocked ? (
             <div>
@@ -309,6 +329,9 @@ function Bubble({
           {time}
         </div>
       </div>
+      {!mine && m.kind !== "ppv" && (
+        <TipButton profileId={profile.id} context="nachricht" convId={convId} size="sm" className="opacity-70 transition group-hover:opacity-100" label={undefined} />
+      )}
     </div>
   );
 }

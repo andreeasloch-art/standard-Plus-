@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, SlidersHorizontal, X } from "lucide-react";
+import { Building2, MapPin, SlidersHorizontal, X } from "lucide-react";
+import { AGENCIES } from "@/lib/extras";
 import { DEMO_PROFILES } from "@/lib/demo-data";
 import { activeFilterCount, matches, QUICK_KEYS, type QuickKey } from "@/lib/filters";
 import { useT, type I18nKey } from "@/lib/i18n";
@@ -18,13 +19,20 @@ export function HomeView() {
   const open = useUI((s) => s.open);
   const blocked = useStore((s) => s.blocked);
   const f = useStore((s) => s.homeFilters);
+  const recent = useStore((s) => s.recentlyViewed);
   const set = useStore((s) => s.setHomeFilters);
   const reset = useStore((s) => s.resetHomeFilters);
   const [limit, setLimit] = useState(PAGE);
+  const [view, setView] = useState<"profiles" | "agencies">("profiles");
+  const agencies = AGENCIES.filter((a) => !f.city || a.city === f.city);
 
   const results = useMemo(
-    () => rank(DEMO_PROFILES.filter((p) => !blocked.includes(p.id) && matches(p, f)), f.city || undefined),
-    [blocked, f],
+    () => {
+      const list = rank(DEMO_PROFILES.filter((p) => !blocked.includes(p.id) && matches(p, f, undefined, { recent })), f.city || undefined);
+      // „Zuletzt angesehen“: in Reihenfolge des Besuchs
+      return f.quick.includes("recent") ? [...list].sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id)) : list;
+    },
+    [blocked, f, recent],
   );
   useEffect(() => setLimit(PAGE), [f]);
   const filterCount = activeFilterCount(f) - f.quick.length;
@@ -66,9 +74,16 @@ export function HomeView() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-sm text-muted">
-        <span>
-          {t("profiles", { n: results.length })}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <div className="flex rounded-full bg-base-2 p-1 text-sm font-semibold">
+          {(["profiles", "agencies"] as const).map((k) => (
+            <button key={k} onClick={() => setView(k)} className={cn("rounded-full px-3.5 py-1 transition", view === k ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink")}>
+              {k === "profiles" ? t("profilesTab") : t("agencies")}
+            </button>
+          ))}
+        </div>
+        <span className="mr-auto">
+          {view === "profiles" ? t("profiles", { n: results.length }) : `${agencies.length}`}
           {f.city || f.country ? <> · <button className="text-ink underline-offset-2 hover:underline" onClick={() => open({ t: "location" })}>{locationLabel}</button></> : null}
           <span className="ml-2 text-[11px] uppercase tracking-wider">Demo</span>
         </span>
@@ -77,7 +92,22 @@ export function HomeView() {
         )}
       </div>
 
-      {results.length ? (
+      {view === "agencies" ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {agencies.map((a) => (
+            <button key={a.id} onClick={() => open({ t: "agency", id: a.id })} className="flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-line transition duration-200 hover:-translate-y-1 hover:ring-2 hover:ring-magenta">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-white" style={{ background: `linear-gradient(135deg, hsl(${a.hue} 70% 62%), hsl(${a.hue + 30} 60% 46%))` }}>
+                <Building2 className="h-7 w-7" />
+              </span>
+              <span className="min-w-0">
+                <b className="block truncate font-serif text-lg">{a.name}</b>
+                <span className="text-sm text-muted">{a.city} · {a.kind === "club" ? "Club" : "Agentur"} · {a.profileIds.length} Profile</span>
+              </span>
+            </button>
+          ))}
+          {!agencies.length && <p className="col-span-full rounded-2xl bg-base-2 py-12 text-center text-muted">{t("noResults")}</p>}
+        </div>
+      ) : results.length ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
           {results.slice(0, limit).map((p) => <ProfileTile key={p.id} profile={p} />)}
         </div>
@@ -88,7 +118,7 @@ export function HomeView() {
         </div>
       )}
 
-      {results.length > limit && (
+      {view === "profiles" && results.length > limit && (
         <div className="flex flex-col items-center gap-2 pt-4">
           <button className="btn btn-ghost !px-8" onClick={() => setLimit((l) => l + PAGE)}>{t("loadMore")}</button>
           <span className="text-xs text-muted">{t("shownOf", { shown: Math.min(limit, results.length), total: results.length })}</span>

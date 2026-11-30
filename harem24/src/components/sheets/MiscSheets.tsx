@@ -7,6 +7,7 @@ import { DEMO_PROFILES, getProfile } from "@/lib/demo-data";
 import { OFFER_LABELS, TOKEN_PACKAGES } from "@/lib/config";
 import { BILLING_DESCRIPTOR, PAYMENT_PROVIDERS, createCheckout, type PaymentProviderId } from "@/lib/payments";
 import { DEMO_PRODUCTS, subscriptionTokens } from "@/lib/shop";
+import { hasTrial, loyaltyOf, SUB_PLANS } from "@/lib/extras";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn, eur, tokensToEur } from "@/lib/utils";
@@ -82,6 +83,9 @@ export function WalletSheet({ depth }: { depth: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const sel = TOKEN_PACKAGES[pkg];
+  const spent = tx.filter((t) => t.tokens < 0).reduce((a, t) => a - t.tokens, 0);
+  const level = loyaltyOf(spent);
+  const bonus = Math.floor(sel.tokens * level.bonus);
 
   const buy = async () => {
     setBusy(true);
@@ -89,7 +93,10 @@ export function WalletSheet({ depth }: { depth: number }) {
     try {
       const res = await createCheckout({ provider, tokens: sel.tokens, eur: sel.eur });
       if (res.url) window.location.href = res.url;
-      else if (res.demoCredited) topUp(sel.tokens, `${sel.tokens} Tokens (Demo-Zahlung via ${provider.toUpperCase()})`);
+      else if (res.demoCredited) {
+        topUp(sel.tokens, `${sel.tokens} Tokens (Demo-Zahlung via ${provider.toUpperCase()})`);
+        if (bonus > 0) topUp(bonus, `Treue-Bonus ${level.label} (+${Math.round(level.bonus * 100)} %)`);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -136,6 +143,7 @@ export function WalletSheet({ depth }: { depth: number }) {
         ))}
       </div>
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      {bonus > 0 && <p className="mt-3 rounded-xl bg-champagne/15 px-3 py-2 text-center text-xs text-gold">Treue-Level {level.label}: +{bonus} Bonus-Tokens</p>}
       <p className="mt-3 text-center text-[11px] text-muted">Diskret: „{BILLING_DESCRIPTOR}“ auf dem Kontoauszug</p>
       {tx.length > 0 && (
         <div className="mt-5">
@@ -178,27 +186,48 @@ export function MatchSheet({ id, depth }: { id: string; depth: number }) {
 export function SubscribeSheet({ id, depth }: { id: string; depth: number }) {
   const profile = getProfile(id);
   const user = useStore((s) => s.user);
-  const subscribe = useStore((s) => s.subscribe);
+  const subscribePlan = useStore((s) => s.subscribePlan);
+  const usedTrial = useStore((s) => s.subscriptions.some((x) => x.profileId === id));
   const close = useUI((s) => s.close);
+  const [plan, setPlan] = useState<number>(profile && hasTrial(profile) && !usedTrial ? 0 : 1);
   if (!profile) return null;
-  const tokens = subscriptionTokens(profile.subscriptionEur);
+  const monthly = subscriptionTokens(profile.subscriptionEur);
+  const trial = hasTrial(profile) && !usedTrial;
+  const options = [
+    ...(trial ? [{ months: 0, label: "7 Tage gratis testen", price: "0 €", tokens: 0, note: "Probe-Abo · endet automatisch" }] : []),
+    ...SUB_PLANS.map((p) => ({
+      months: p.months,
+      label: p.months === 1 ? "1 Monat" : `${p.months} Monate (Bundle)`,
+      price: eur(profile.subscriptionEur * p.months * (1 - p.discount)),
+      tokens: Math.round(monthly * p.months * (1 - p.discount)),
+      note: p.discount ? `−${p.discount * 100} % gegenüber Monatsabo` : `${monthly} Tokens`,
+    })),
+  ];
+  const sel = options.find((o) => o.months === plan) ?? options[0];
   return (
     <Sheet depth={depth} size="sm" title={`${profile.displayName} abonnieren`}>
       <div className="flex items-center gap-4">
-        <ProfileVisual profile={profile} className="h-20 w-20 rounded-3xl" />
-        <div><div className="font-serif text-3xl text-gold">{eur(profile.subscriptionEur)}</div><div className="text-sm text-muted">pro Monat · {tokens} Tokens</div></div>
+        <ProfileVisual profile={profile} className="h-16 w-16 rounded-2xl" />
+        <ul className="space-y-1 text-sm">
+          <li>✦ {profile.lockedCount} exklusive Bilder & Videos + Abo-Beiträge</li>
+          <li>✦ Neue Beiträge zuerst</li>
+          <li>✦ Keine automatische Verlängerung in der Demo</li>
+        </ul>
       </div>
-      <ul className="mt-5 space-y-2 text-sm">
-        <li>✦ {profile.lockedCount} exklusive Bilder & Videos</li>
-        <li>✦ Neue Beiträge zuerst</li>
-        <li>✦ Jederzeit kündbar, keine automatische Verlängerung in der Demo</li>
-      </ul>
+      <div className="mt-5 space-y-2">
+        {options.map((o) => (
+          <button key={o.months} onClick={() => setPlan(o.months)} className={cn("flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition", plan === o.months ? "border-magenta bg-magenta/5" : "border-line hover:border-magenta/50")}>
+            <span><b className="block">{o.label}</b><span className="text-xs text-muted">{o.note}</span></span>
+            <b className={o.months === 0 ? "text-magenta" : "text-gold"}>{o.price}</b>
+          </button>
+        ))}
+      </div>
       {user ? (
-        <button className="btn btn-gold mt-6 w-full" onClick={() => { if (subscribe(id).ok) close(); }}>
-          <Sparkles className="h-4 w-4" /> Jetzt abonnieren
+        <button className="btn btn-primary mt-5 w-full" onClick={() => { if (subscribePlan(id, Math.max(1, sel.months), sel.months === 0).ok) close(); }}>
+          <Sparkles className="h-4 w-4" /> {sel.months === 0 ? "Probe-Abo starten" : `Für ${sel.tokens} Tokens abonnieren`}
         </button>
       ) : (
-        <Link href="/registrieren" className="btn btn-primary mt-6 w-full">Registrieren</Link>
+        <Link href="/registrieren" className="btn btn-primary mt-5 w-full">Registrieren</Link>
       )}
     </Sheet>
   );

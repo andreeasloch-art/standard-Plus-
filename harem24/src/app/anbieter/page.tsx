@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, ImagePlus, MessageCircle, Rocket, ShieldCheck, ShoppingBag, UserRound, Wallet } from "lucide-react";
+import { Ban, CalendarDays, Folder, Heart, ImagePlus, MessageCircle, Plane, Rocket, ShieldAlert, ShieldCheck, ShoppingBag, Share2, UserRound, Users, Wallet } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUI, type DashPanel } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,13 @@ const TILES: { panel: DashPanel; label: string; icon: React.ComponentType<{ clas
   { panel: "upload", label: "Inhalte hochladen", icon: ImagePlus, tone: "from-violet/30 to-violet/5 text-violet-300" },
   { panel: "shop", label: "Shop", icon: ShoppingBag, tone: "from-emerald-500/25 to-emerald-500/5 text-emerald-300" },
   { panel: "einnahmen", label: "Einnahmen", icon: Wallet, tone: "from-sky-500/25 to-sky-500/5 text-sky-300" },
+  { panel: "tipmenu", label: "Trinkgeld-Menü", icon: Heart, tone: "from-magenta/25 to-magenta/5 text-magenta" },
+  { panel: "vault", label: "Mediathek", icon: Folder, tone: "from-violet/20 to-violet/5 text-violet" },
+  { panel: "fans", label: "Fan-Listen", icon: Users, tone: "from-champagne/30 to-champagne/5 text-gold" },
+  { panel: "tours", label: "City-Tours", icon: Plane, tone: "from-sky-500/20 to-sky-500/5 text-sky-300" },
+  { panel: "safety", label: "Sicherheit", icon: ShieldAlert, tone: "from-emerald-500/20 to-emerald-500/5 text-emerald-300" },
+  { panel: "blacklist", label: "Blacklist", icon: Ban, tone: "from-red-500/15 to-red-500/5 text-red-300" },
+  { panel: "referral", label: "Empfehlung", icon: Share2, tone: "from-ink/10 to-ink/5 text-ink" },
 ];
 
 export default function ProviderDashboard() {
@@ -88,7 +95,7 @@ export default function ProviderDashboard() {
           <button
             key={t.panel}
             onClick={() => open({ t: "dash", panel: t.panel })}
-            className={cn("group relative flex aspect-[4/3] flex-col justify-between rounded-3xl bg-gradient-to-br p-5 text-left ring-1 ring-line transition duration-200 hover:-translate-y-1", t.tone, i === 0 && "sm:col-span-1")}
+            className={cn("group relative flex aspect-[4/3] flex-col justify-between rounded-2xl bg-gradient-to-br p-5 text-left ring-1 ring-line transition duration-200 hover:-translate-y-1", t.tone, i === 0 && "sm:col-span-1")}
           >
             <t.icon className="h-8 w-8 transition-transform group-hover:scale-110" />
             <span className="font-serif text-xl text-ink">{t.label}</span>

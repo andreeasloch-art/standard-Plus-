@@ -33,6 +33,18 @@ Alle Profile sind erfundene Demo-Datensätze, als „Demo“ gekennzeichnet und 
 - **Alle Services im Anbieter-Profil**: Escort & Termin (Buchung mit Anzahlung), Videochat (Live-Show, Private, Exklusiv, 1:1-Videochat), Chat, Shop (Produkte öffnen direkt im Profil) und Abo, dazu eine Service-Übersicht unter „Über mich“. Im Dashboard schaltet die Anbieterin unter „Mein Profil“ ihre Services an und aus.
 - **Boost** (Dashboard): Story-Highlight, Profil-Boost oder Stadt-Top, je 24 h / 3 Tage / 7 Tage, mit Stadt/Region, Zielgruppe, Start sofort oder geplant, Bezahlung mit Tokens. Statistik je Boost: Aufrufe, Klicks, neue Chats, Umsatz. Gezählt werden nur echte Ereignisse, in der Demo deshalb 0. Beworbene Profile stehen im Raster und im Swipe weiter vorne und sind dezent mit „Gesponsert“ markiert. Logik: `src/lib/boost.ts`, Stories: `src/lib/stories.ts`.
 
+### Erweiterungen (Trinkgeld, Live, Content, Escort, Dashboard, Kunden)
+
+- **Trinkgeld überall:** pinker Herz-Button auf Profil, Beiträgen, Storys, Chat-Nachrichten und im Stream. Pop-up mit 5 / 10 / 25 / 50 € (in Tokens), eigenem Betrag, optionaler Nachricht und dem Trinkgeld-Menü der Anbieter:in; Herz-Animation. Einstellung „Trinkgeld vor erster Nachricht“ sperrt den Chat bis zum ersten Trinkgeld.
+- **Live-Raum:** Trinkgeld-Ziel mit Fortschrittsbalken und Animation beim Erreichen, Rangliste (nur echte Trinkgelder), Ticket-Show, Private/Exklusiv mit Cam2Cam (eigene Kamera-Vorschau), Lovense-Anzeige (Stärke je Trinkgeld), Glücksrad und „Überraschung senden“, Chat-Übersetzung (DeepL, sobald `DEEPL_API_KEY` gesetzt ist), Abstimmung „Model des Monats“.
+- **Profil:** neue Tabs Sendeplan (Erinnerung per Push, Ticket-Kauf) · Bewertungen (nur nach bezahlter Buchung) · Wunschliste (echte Geschenke, anonymer Versand). Beiträge mit Likes, Umfragen und Abo-Beiträgen, Probe-Abo und Bundles (3/6 Monate), City-Tours („Ab 12.–15.12. in München“, Tag „Auf Tour“), Duo-Profile (Tag „Duo“), Zugehörigkeit zu Agentur/Club.
+- **Startseite:** Schnellfilter „Zuletzt angesehen“, Reisebereitschaft lokal / Europa / weltweit, Umschalter „Profile | Agenturen & Clubs“.
+- **Dashboard:** Trinkgeld-Menü (+ Ziel, Trinkgeld vor erster Nachricht), Mediathek (Uploads, Stream-Aufnahmen, Storys wiederverwenden), Fan-Listen mit Massennachricht/PPV, City-Tours, Sicherheit (Check-in mit Alarm an Vertrauensperson), Blacklist (nur verifizierte Anbieter:innen, moderiert, 12 Monate), Empfehlungsprogramm, Auszahlung nur nach ID-Check.
+- **Kundenbereich** (`/konto`): Treue-Level Bronze/Silber/Gold mit Bonus-Tokens, Plus-Mitgliedschaft (werbefrei, Inkognito, Vorabzugang), Übersicht Favoriten · Verlauf · Abos · Bestellungen · Wallet, Kundenprofil für Anfragen.
+- Daten: `src/lib/extras.ts`, Schema: `supabase/migrations/0003_engagement.sql`.
+
+**Ehrliche Demo:** Ranglisten, Fan-Listen, Boost-Statistik und Umfrageergebnisse zeigen nur echte Ereignisse aus deinem Browser – es werden keine Zuschauer, Fans oder Stimmen erfunden. Show-Anfragen nimmt nur die Anbieter:in an.
+
 Code: `src/lib/ui.ts` (Pop-up-Stack mit History), `src/components/sheet/Sheet.tsx`, `src/components/sheets/*`.
 
 ## Was Stufe 1 enthält

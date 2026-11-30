@@ -82,6 +82,8 @@ function Section({ title, empty, children }: { title: string; empty: string; chi
 
 function Head({ b }: { b: Booking }) {
   const p = getProfile(b.profileId);
+  const me = useStore((s) => s.user);
+  const intro = me && me.id === b.clientId ? me.clientIntro : undefined;
   const net = b.priceEur * (1 - COMMISSION.booking);
   return (
     <>
@@ -94,6 +96,11 @@ function Head({ b }: { b: Booking }) {
           <b className="text-gold">{eur(b.priceEur)}</b> <span className="text-xs text-muted">(du erhältst {eur(net)})</span>
         </span>
       </div>
+      {intro?.text && (
+        <p className="mt-2 rounded-xl bg-base-2 px-3 py-2 text-xs text-ink/80">
+          <b>Kundenprofil:</b> {intro.text} <span className="text-muted">· {intro.ageRange} · {intro.languages.join(", ")}</span>
+        </p>
+      )}
       <div className="mt-2 grid gap-1 text-sm sm:grid-cols-3">
         <span>{OFFER_LABELS[b.offer]} · {b.quantity} × {UNIT_LABELS[b.unit]}</span>
         <span className="flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-muted" />{new Date(b.start).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>

@@ -10,6 +10,7 @@ import { useUI } from "@/lib/ui";
 import { isSponsored } from "@/lib/boost";
 import { profileTags } from "@/lib/filters";
 import { useT } from "@/lib/i18n";
+import { activeTourOf, nextTourOf, tourLabel } from "@/lib/extras";
 import { ProfileVisual } from "./ProfileVisual";
 
 /** Profilkarte: großes Foto (3:4), darunter Name + Stadt und eine Zeile kleiner Tags. Klick → Profil-Pop-up. */
@@ -22,7 +23,10 @@ export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: ()
   const isLive = profile.status === "live";
   const online = profile.status === "online" || isLive;
   const tags = profileTags(profile);
-  const sponsored = isSponsored(profile.id);
+  const plus = useStore((s) => !!s.plusUntil && new Date(s.plusUntil).getTime() > Date.now());
+  // Plus = werbefrei: keine Gesponsert-Kennzeichnung
+  const sponsored = isSponsored(profile.id) && !plus;
+  const tour = activeTourOf(profile.id) ?? nextTourOf(profile.id);
 
   return (
     <Link
@@ -64,12 +68,14 @@ export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: ()
           <span className="text-sm text-muted">{profile.age}</span>
           {online && <span className="h-2 w-2 shrink-0 rounded-full bg-online" aria-label="online" />}
         </div>
-        <p className="truncate text-sm text-muted">{profile.status === "traveling" ? `${profile.city} → ${profile.travelDestination}` : profile.city}</p>
+        <p className="truncate text-sm text-muted">{profile.city}</p>
+        {tour && <p className="truncate text-xs font-semibold text-violet">✈ {tourLabel(tour)}</p>}
         <div className="mt-1.5 flex flex-wrap gap-1">
           {tags.verified && <Tag className="text-sky-700 bg-sky-50"><BadgeCheck className="h-3 w-3" /> {t("tag_verified")}</Tag>}
           {tags.new && <Tag className="bg-magenta/10 text-magenta">{t("tag_new")}</Tag>}
           {tags.video && <Tag className="bg-base-2 text-ink">{t("tag_video")}</Tag>}
           {tags.tour && <Tag className="bg-violet/10 text-violet">{t("tag_tour")}</Tag>}
+          {tags.duo && <Tag className="bg-magenta/10 text-magenta">{t("tag_duo")}</Tag>}
           {sponsored && <Tag className="bg-champagne/15 text-gold">{t("sponsored")}</Tag>}
         </div>
       </div>

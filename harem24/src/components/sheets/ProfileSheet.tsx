@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Ban, BadgeCheck, CalendarDays, CheckCircle2, Crown, Flag, Lock, MapPin, MessageCircle, Play, ShoppingBag, Sparkles, Star, Video } from "lucide-react";
+import { Ban, BadgeCheck, Building2, CalendarDays, Plane, Users, CheckCircle2, Crown, Flag, Lock, MapPin, MessageCircle, Play, ShoppingBag, Sparkles, Star, Video } from "lucide-react";
 import { getProfile } from "@/lib/demo-data";
 import { dayState } from "@/lib/bookings";
 import { OFFER_LABELS, UNIT_LABELS } from "@/lib/config";
 import { productsOf } from "@/lib/shop";
+import { activeTourOf, agencyOf, duoPartnerOf, nextTourOf, tourLabel } from "@/lib/extras";
 import { useStore } from "@/lib/store";
 import { useUI, type ProfileTab } from "@/lib/ui";
 import { cn, eur } from "@/lib/utils";
@@ -17,6 +18,9 @@ import { BookingForm } from "../BookingForm";
 import { ChatView } from "../ChatView";
 import { ProductCard } from "../ProductCard";
 import { ProductDetail } from "./ProductDetail";
+import { TipButton } from "../tips/Tips";
+import { PostsFeed, ReviewsTab, ScheduleTab, ToursAndDuo, WishlistTab } from "./ProfileExtras";
+import { LoginHint } from "../LoginHint";
 
 const TAB_LABELS: Record<ProfileTab, string> = {
   about: "Über mich",
@@ -25,6 +29,9 @@ const TAB_LABELS: Record<ProfileTab, string> = {
   video: "Videochat",
   chat: "Chat",
   shop: "Shop",
+  schedule: "Sendeplan",
+  reviews: "Bewertungen",
+  wishlist: "Wunschliste",
 };
 
 /** Welche Services bietet das Profil an? Daraus ergeben sich Tabs & Buttons. */
@@ -42,13 +49,20 @@ export function ProfileSheet({ id, tab = "about", productId, depth }: { id: stri
   const replace = useUI((s) => s.replace);
   const open = useUI((s) => s.open);
   const subscribed = useStore((s) => s.subscriptions.some((x) => x.profileId === id && new Date(x.until).getTime() > Date.now()));
+  const markViewed = useStore((s) => s.markViewed);
+  useEffect(() => {
+    if (getProfile(id)) markViewed(id);
+  }, [id, markViewed]);
   if (!profile) return null;
 
   const setTab = (t: ProfileTab, pid?: string) => replace({ t: "profile", id, tab: t, productId: pid });
   const svc = servicesOf(profile);
   const bookable = svc.escort;
   const isLive = profile.status === "live";
-  const tabs = (Object.keys(TAB_LABELS) as ProfileTab[]).filter((k) => k === "about" || k === "gallery" || svc[k as keyof typeof svc]);
+  const tabs = (Object.keys(TAB_LABELS) as ProfileTab[]).filter((k) => !(k in svc) || svc[k as keyof typeof svc]);
+  const tour = activeTourOf(id) ?? nextTourOf(id);
+  const duo = duoPartnerOf(id);
+  const agency = agencyOf(id);
 
   const header = (
     <div>
@@ -61,11 +75,21 @@ export function ProfileSheet({ id, tab = "about", productId, depth }: { id: stri
             {profile.verified && <span className="chip !bg-sky-400/20 text-sky-300"><BadgeCheck className="h-3.5 w-3.5" /> Verifiziert</span>}
             {profile.status === "available_today" && <span className="chip !border-0 !bg-champagne text-black">Heute frei</span>}
             {profile.vip && <span className="chip !bg-gold/20 text-gold"><Crown className="h-3.5 w-3.5" /> VIP</span>}
+            {tour && <span className="chip !border-0 !bg-white/90 text-[#2b2b2b]"><Plane className="h-3.5 w-3.5" /> {tourLabel(tour)}</span>}
+            {duo && <button onClick={() => open({ t: "profile", id: duo.id })} className="chip !border-0 !bg-white/90 text-[#2b2b2b]"><Users className="h-3.5 w-3.5" /> Duo mit {duo.displayName}</button>}
           </div>
-          <h2 className="mt-2 font-serif text-4xl text-white sm:text-5xl">
-            {profile.displayName} <span className="text-2xl text-white/60">{profile.age}</span>
-          </h2>
-          <p className="flex items-center gap-1 text-sm text-white/70"><MapPin className="h-4 w-4" /> {profile.city}</p>
+          <div className="mt-2 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-serif text-4xl text-white sm:text-5xl">
+                {profile.displayName} <span className="text-2xl text-white/60">{profile.age}</span>
+              </h2>
+              <p className="flex items-center gap-1 text-sm text-white/70">
+                <MapPin className="h-4 w-4" /> {profile.city}
+                {agency && <> · <button onClick={() => open({ t: "agency", id: agency.id })} className="underline-offset-2 hover:underline"><Building2 className="mr-0.5 inline h-3.5 w-3.5" />{agency.name}</button></>}
+              </p>
+            </div>
+            <TipButton profileId={id} context="profil" size="lg" />
+          </div>
         </div>
       </div>
       <nav className="flex gap-1 overflow-x-auto border-b border-line px-3 py-2 scrollbar-none" role="tablist">
@@ -104,6 +128,9 @@ export function ProfileSheet({ id, tab = "about", productId, depth }: { id: stri
         {tab === "video" && <VideoTab profile={profile} />}
         {tab === "chat" && <ChatTab profile={profile} />}
         {tab === "shop" && <ShopTab profile={profile} productId={productId} onSelect={(pid) => setTab("shop", pid)} />}
+        {tab === "schedule" && <ScheduleTab profile={profile} />}
+        {tab === "reviews" && <ReviewsTab profile={profile} />}
+        {tab === "wishlist" && <WishlistTab profile={profile} />}
       </div>
     </Sheet>
   );
@@ -200,20 +227,11 @@ function About({ profile, onService, subscribed }: { profile: Profile; onService
         {profile.likes.map((l) => <span key={l} className="chip !bg-emerald-500/10 text-emerald-300">✓ {l}</span>)}
         {profile.noGos.map((l) => <span key={l} className="chip !bg-red-500/10 text-red-300">✕ {l}</span>)}
       </div>
-      <div>
-        <h3 className="mb-2 flex items-center gap-2 font-serif text-lg">
-          Bewertungen <span className="flex items-center gap-1 font-sans text-sm text-muted"><Star className="h-4 w-4 fill-gold text-gold" /> {reviews.length ? `${avg.toFixed(1)} (${reviews.length})` : "noch keine"}</span>
-        </h3>
-        <div className="space-y-2">
-          {reviews.slice(0, 3).map((r) => (
-            <div key={r.id} className="rounded-2xl bg-ink/5 p-3 text-sm">
-              <div className="flex justify-between"><b>{r.author}</b><span className="text-gold">{"★".repeat(r.rating)}</span></div>
-              <p className="mt-1 text-ink/80">{r.text}</p>
-              {r.verifiedBooking && <p className="mt-1 text-[11px] text-muted">✓ Verifizierte Buchung</p>}
-            </div>
-          ))}
-        </div>
-      </div>
+      <button onClick={() => onService("reviews")} className="flex w-full items-center justify-between rounded-2xl bg-ink/5 p-3 text-left text-sm hover:bg-ink/10">
+        <span className="flex items-center gap-2 font-semibold"><Star className="h-4 w-4 fill-gold text-gold" /> {reviews.length ? `${avg.toFixed(1)} · ${reviews.length} Bewertungen` : "Noch keine Bewertungen"}</span>
+        <span className="text-muted">Ansehen →</span>
+      </button>
+      <ToursAndDuo profile={profile} />
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         <button className="btn btn-ghost !py-2" onClick={() => open({ t: "report", id: profile.id })}><Flag className="h-4 w-4" /> Profil melden</button>
         <button className="btn btn-ghost !py-2" onClick={() => (blocked ? unblock(profile.id) : block(profile.id))}><Ban className="h-4 w-4" /> {blocked ? "Entsperren" : "Blockieren"}</button>
@@ -229,6 +247,8 @@ function Gallery({ profile, subscribed }: { profile: Profile; subscribed: boolea
   const wm = user ? `harem24 · ${user.username}` : "harem24.com";
   return (
     <div>
+      <PostsFeed profile={profile} subscribed={subscribed} />
+      <h3 className="mb-2 mt-6 font-serif text-lg">Galerie</h3>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         <button className="relative overflow-hidden rounded-2xl" onClick={() => setLight(0)} aria-label="Video-Intro">
           <ProfileVisual profile={profile} variant={7} className="aspect-[3/4] w-full" watermark={wm} />
@@ -405,14 +425,4 @@ function VideoTab({ profile }: { profile: Profile }) {
   );
 }
 
-export function LoginHint({ text }: { text: string }) {
-  return (
-    <div className="py-8 text-center">
-      <p className="text-muted">{text}</p>
-      <div className="mt-4 flex justify-center gap-2">
-        <Link href="/anmelden" className="btn btn-ghost">Anmelden</Link>
-        <Link href="/registrieren" className="btn btn-primary">Registrieren</Link>
-      </div>
-    </div>
-  );
-}
+export { LoginHint } from "../LoginHint";
