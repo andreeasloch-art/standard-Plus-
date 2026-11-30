@@ -22,8 +22,12 @@ export function ProfileVisual({
   className?: string;
   watermark?: string;
 }) {
-  const h = (profile.hue + variant * 23) % 360;
-  const h2 = (h + 40) % 360;
+  // Logo-Palette: Orchidee (Hue ~300) mit Gold-Akzent (Hue ~45), je Profil/Bild leicht variiert
+  const seed = (profile.hue + variant * 37) % 360;
+  const h = 288 + (seed % 26); // 288–313: Violett bis Orchidee
+  const l = 74 + (seed % 9); // Helligkeit des Hauptlichts
+  const goldFirst = (seed >> 3) % 3 === 0; // jedes dritte Bild mit stärkerem Gold
+  const accent = goldFirst ? "hsl(45 50% 56% / .95)" : "hsl(45 45% 62% / .75)";
   return (
     <div
       className={cn("protected relative overflow-hidden bg-base-3", className)}
@@ -33,9 +37,9 @@ export function ProfileVisual({
       <div
         className={cn("absolute inset-[-10%]", animated && "preview-anim", blurred && "blur-2xl scale-110")}
         style={{
-          background: `radial-gradient(60% 50% at ${30 + variant * 9}% ${25 + (variant % 3) * 12}%, hsl(${h} 85% 78% / .9), transparent 70%),
-            radial-gradient(55% 60% at 75% 80%, hsl(${h2} 70% 62% / .75), transparent 70%),
-            linear-gradient(160deg, hsl(${h} 55% 90%), hsl(${h2} 35% 70%) 90%)`,
+          background: `radial-gradient(60% 50% at ${30 + variant * 9}% ${25 + (variant % 3) * 12}%, hsl(${h} 58% ${l}% / .95), transparent 70%),
+            radial-gradient(55% 60% at ${goldFirst ? 25 : 78}% 82%, ${accent}, transparent 70%),
+            linear-gradient(160deg, hsl(${h} 50% 92%), hsl(${h} 38% 60%) 92%)`,
         }}
       />
       {/* stilisierte Silhouette */}
