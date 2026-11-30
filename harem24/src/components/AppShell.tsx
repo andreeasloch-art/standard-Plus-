@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { DEMO_PROFILES } from "@/lib/demo-data";
 import { LANGS, useT } from "@/lib/i18n";
 import { scheduleOf } from "@/lib/extras";
+import { activeSearchCount } from "@/lib/filters";
 import { AgeGate } from "./AgeGate";
 import { SearchPill } from "./SearchPill";
 import { Logo } from "./Logo";
@@ -194,13 +195,17 @@ function MobileNav() {
   const pathname = usePathname();
   const open = useUI((s) => s.open);
   const chats = useStore((s) => s.conversations.length);
+  const searchCount = useStore((s) => activeSearchCount(s.homeFilters));
   const { t } = useT();
   if (pathname.startsWith("/chat/")) return null;
   const cls = (active: boolean) => cn("relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px]", active ? "text-magenta" : "text-muted");
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navigation">
       <Link href="/" className={cls(pathname === "/")}><Home className="h-5 w-5" /> {t("nav_start")}</Link>
-      <button onClick={() => open({ t: "search" })} className={cls(false)}><Search className="h-5 w-5" /> {t("nav_search")}</button>
+      <button onClick={() => open({ t: "search" })} className={cls(searchCount > 0)} aria-label={searchCount ? `${t("nav_search")} (${searchCount} aktiv)` : t("nav_search")}>
+        <Search className="h-5 w-5" /> {t("nav_search")}
+        {searchCount > 0 && <span className="absolute right-[26%] top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-magenta px-1 text-[9px] font-bold text-white">{searchCount}</span>}
+      </button>
       <button onClick={() => open({ t: "swipe" })} className={cls(false)}>
         <span className="-mt-5 grid h-12 w-12 place-items-center rounded-full bg-magenta text-white shadow-[0_0_24px_-4px_var(--color-magenta)]"><Compass className="h-6 w-6" /></span>
         {t("nav_discover")}

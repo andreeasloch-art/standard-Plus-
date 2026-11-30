@@ -11,7 +11,6 @@ import { useUI } from "@/lib/ui";
 import { PROFILE_KINDS, type ProfileKind } from "@/lib/types";
 import { cn, rank } from "@/lib/utils";
 import { ProfileTile } from "../ProfileTile";
-import { SearchPill } from "../SearchPill";
 import { StoryBar } from "../stories/StoryBar";
 
 const PAGE = 12;
@@ -48,10 +47,6 @@ export function HomeView() {
 
   return (
     <div className="space-y-5 pt-4">
-      <div className="lg:hidden">
-        <SearchPill variant="mobile" />
-      </div>
-
       <StoryBar />
 
       {/* Filterzeile */}
