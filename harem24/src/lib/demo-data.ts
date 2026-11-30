@@ -145,3 +145,6 @@ export function getProfile(idOrSlug: string) {
  * entsteht nur, wenn die Anbieterin selbst aktiv zurück-liked.
  */
 export const DEMO_MUTUAL_INTEREST = new Set(["p1", "p3", "p6", "p13"]);
+
+/** Sugar-Rollen: wer gibt (Sugardaddy/-mommy) – alle anderen Sugar-Profile suchen (Sugarbaby). */
+export const SUGAR_GIVERS = new Set(["p10", "p16"]);

@@ -13,8 +13,10 @@ import {
   type Booking,
   type LocationType,
 } from "./bookings";
+import { getProduct, subscriptionTokens, type ProductKind } from "./shop";
 import type {
   ChatMessage,
+  ChatPricing,
   PriceUnit,
   Review,
   Conversation,
@@ -80,6 +82,58 @@ export interface BookingInput {
   message: string;
 }
 
+export interface Order {
+  id: string;
+  productId: string;
+  variantId?: string;
+  extras: string[];
+  tokens: number;
+  physical: boolean;
+  status: "bezahlt" | "freigeschaltet" | "in_versand";
+  at: string;
+}
+
+export interface MyContent {
+  id: string;
+  kind: "image" | "video";
+  title: string;
+  visibility: "public" | "abo" | "ppv";
+  ppvTokens?: number;
+  withCoPerformer: boolean;
+  status: "in_pruefung" | "freigegeben";
+  previewUrl?: string;
+  at: string;
+}
+
+export interface MyProduct {
+  id: string;
+  kind: ProductKind;
+  title: string;
+  tokens: number;
+  wearOptions: boolean;
+  anonymousShipping: boolean;
+  at: string;
+}
+
+export interface ProviderSettings {
+  live: boolean;
+  liveMode: "free" | "private" | "exklusiv";
+  privatePerMin: number;
+  exclusivePerMin: number;
+  chatPricing: ChatPricing;
+  subscriptionEur: number;
+  hourly: number;
+}
+
+export interface ShowRequest {
+  id: string;
+  profileId: string;
+  kind: "private" | "exklusiv";
+  perMin: number;
+  status: "angefragt";
+  at: string;
+}
+
 export type UserReview = Review & { profileId: string; bookingId: string };
 
 type SpendResult = { ok: true } | { ok: false; reason: "insufficient" | "auth" };
@@ -108,6 +162,12 @@ interface State {
   userReviews: UserReview[];
   /** Von Anbieter:innen gesperrte Kund:innen (profileId → clientId) */
   providerBlocks: { profileId: string; clientId: string }[];
+  subscriptions: { profileId: string; until: string }[];
+  orders: Order[];
+  showRequests: ShowRequest[];
+  provider: ProviderSettings;
+  myContent: MyContent[];
+  myProducts: MyProduct[];
 
   setAgeVerified: (via: string) => void;
   register: (u: Omit<User, "id" | "premium" | "incognito" | "verification">) => void;
@@ -146,6 +206,14 @@ interface State {
   providerSOS: (id: string) => void;
   addReview: (bookingId: string, rating: number, text: string) => void;
   providerBlockClient: (profileId: string, clientId: string) => void;
+  subscribe: (profileId: string) => SpendResult;
+  isSubscribed: (profileId: string) => boolean;
+  buyProduct: (productId: string, variantId: string | undefined, extras: string[]) => SpendResult;
+  requestShow: (profileId: string, kind: "private" | "exklusiv") => void;
+  setProvider: (patch: Partial<ProviderSettings>) => void;
+  addContent: (c: Omit<MyContent, "id" | "at" | "status">) => void;
+  addMyProduct: (p: Omit<MyProduct, "id" | "at">) => void;
+  removeMyProduct: (id: string) => void;
 
   setFilters: (f: Partial<Filters>) => void;
   resetFilters: () => void;
@@ -173,7 +241,7 @@ function seedConversation(profileId: string, matched: boolean): Conversation {
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
-      theme: "light",
+      theme: "dark",
       setTheme: (theme) => set({ theme }),
       ageVerified: false,
       user: null,
@@ -194,6 +262,20 @@ export const useStore = create<State>()(
       payments: [],
       userReviews: [],
       providerBlocks: [],
+      subscriptions: [],
+      orders: [],
+      showRequests: [],
+      provider: {
+        live: false,
+        liveMode: "free",
+        privatePerMin: 40,
+        exclusivePerMin: 80,
+        chatPricing: { mode: "free" },
+        subscriptionEur: 9.99,
+        hourly: 250,
+      },
+      myContent: [],
+      myProducts: [],
 
       setAgeVerified: (via) => set({ ageVerified: true, ageVerifiedVia: via }),
 
@@ -528,6 +610,53 @@ export const useStore = create<State>()(
             : [...st.providerBlocks, { profileId, clientId }],
         })),
 
+      subscribe: (profileId) => {
+        const p = getProfile(profileId);
+        if (!p) return { ok: true };
+        if (get().isSubscribed(profileId)) return { ok: true };
+        const r = get().spend(subscriptionTokens(p.subscriptionEur), "subscription", `Abo ${p.displayName} (1 Monat)`, profileId);
+        if (r.ok) {
+          const until = new Date(Date.now() + 30 * 864e5).toISOString();
+          set((st) => ({ subscriptions: [...st.subscriptions.filter((x) => x.profileId !== profileId), { profileId, until }] }));
+          get().notify(`Du hast ${p.displayName} abonniert – alle exklusiven Inhalte sind freigeschaltet.`);
+        }
+        return r;
+      },
+
+      isSubscribed: (profileId) => get().subscriptions.some((x) => x.profileId === profileId && new Date(x.until).getTime() > Date.now()),
+
+      buyProduct: (productId, variantId, extras) => {
+        const pr = getProduct(productId);
+        if (!pr) return { ok: true };
+        const v = pr.variants.find((x) => x.id === variantId);
+        const ex = pr.extras.filter((x) => extras.includes(x.id));
+        const total = pr.tokens + (v?.extraTokens ?? 0) + ex.reduce((a, x) => a + x.extraTokens, 0) + pr.shippingTokens;
+        const r = get().spend(total, "shop_order", `${pr.title} (${getProfile(pr.profileId)?.displayName})`, pr.profileId);
+        if (r.ok) {
+          set((st) => ({
+            orders: [
+              { id: uid(), productId, variantId, extras, tokens: total, physical: pr.physical, status: pr.physical ? "bezahlt" : "freigeschaltet", at: now() },
+              ...st.orders,
+            ],
+          }));
+          get().notify(pr.physical ? "Bestellung bezahlt – Versand erfolgt anonym über Harem24." : "Gekauft – der Inhalt ist freigeschaltet.");
+        }
+        return r;
+      },
+
+      requestShow: (profileId, kind) => {
+        const p = getProfile(profileId);
+        if (!p) return;
+        const perMin = kind === "private" ? p.privateShowPerMinute : p.privateShowPerMinute * 2;
+        set((st) => ({ showRequests: [{ id: uid(), profileId, kind, perMin, status: "angefragt", at: now() }, ...st.showRequests] }));
+        get().notify(`${kind === "private" ? "Private" : "Exklusiv"}-Show bei ${p.displayName} angefragt. Abgerechnet wird erst, wenn sie annimmt.`);
+      },
+
+      setProvider: (patch) => set((st) => ({ provider: { ...st.provider, ...patch } })),
+      addContent: (c) => set((st) => ({ myContent: [{ ...c, id: uid(), at: now(), status: "in_pruefung" }, ...st.myContent] })),
+      addMyProduct: (pr) => set((st) => ({ myProducts: [{ ...pr, id: uid(), at: now() }, ...st.myProducts] })),
+      removeMyProduct: (id) => set((st) => ({ myProducts: st.myProducts.filter((x) => x.id !== id) })),
+
       setFilters: (f) => set((s) => ({ filters: { ...s.filters, ...f } })),
       resetFilters: () => set({ filters: DEFAULT_FILTERS }),
 
@@ -543,6 +672,7 @@ export const useStore = create<State>()(
         ...s,
         topUpOpen: false,
         hydrated: false,
+        myContent: s.myContent.map((c) => ({ ...c, previewUrl: undefined })),
         submissions: s.submissions.map((x) => ({ ...x, idFront: x.idFront ? "stored" : undefined, idBack: x.idBack ? "stored" : undefined, selfieVideo: x.selfieVideo ? "stored" : undefined, prostSchG: x.prostSchG ? "stored" : undefined })),
       }),
       onRehydrateStorage: () => () => {

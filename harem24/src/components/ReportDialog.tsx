@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Flag, X } from "lucide-react";
+import { Flag } from "lucide-react";
+import { Sheet } from "./sheet/Sheet";
 import { useStore } from "@/lib/store";
 
 const REASONS = [
@@ -22,16 +23,7 @@ export function ReportDialog({ profileId, name, onClose }: { profileId: string; 
   const urgent = reason.includes("Minderjährig") || reason.includes("Zwang");
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 sm:items-center" onClick={onClose}>
-      <div className="glass w-full max-w-md rounded-t-3xl p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal aria-label="Profil melden">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-serif text-xl">
-            <Flag className="h-5 w-5 text-magenta" /> {name} melden
-          </h2>
-          <button onClick={onClose} aria-label="Schließen" className="btn btn-ghost !p-2">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+    <Sheet onClose={onClose} depth={10} size="sm" label={`${name} melden`} title={<span className="flex items-center gap-2"><Flag className="h-5 w-5 text-magenta" /> {name} melden</span>}>
         {sent ? (
           <div className="mt-5 space-y-3 text-sm">
             <p>Danke. Unser Moderationsteam prüft die Meldung vertraulich{urgent ? " mit höchster Priorität" : ""}.</p>
@@ -62,7 +54,6 @@ export function ReportDialog({ profileId, name, onClose }: { profileId: string; 
             <button className="btn btn-primary w-full">Meldung senden</button>
           </form>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 }

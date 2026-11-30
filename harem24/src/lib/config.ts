@@ -37,15 +37,6 @@ export const UNIT_LABELS: Record<PriceUnit, string> = {
   monat: "Monatsarrangement",
 };
 
-export const CATEGORY_TABS = [
-  { key: "live", label: "Live", href: "/?tab=live" },
-  { key: "escort", label: "Escort", href: "/?tab=escort" },
-  { key: "begleitung", label: "Begleitung", href: "/?tab=begleitung" },
-  { key: "travel", label: "Travel", href: "/?tab=travel" },
-  { key: "sugar", label: "Sugar", href: "/?tab=sugar" },
-  { key: "shop", label: "Shop", href: "/?tab=shop" },
-  { key: "entdecken", label: "Entdecken", href: "/entdecken" },
-] as const;
 
 export const CITIES = [
   "Berlin",

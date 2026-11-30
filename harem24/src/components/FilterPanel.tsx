@@ -1,39 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { CITIES, LANGUAGES, OFFER_LABELS } from "@/lib/config";
 import { useStore } from "@/lib/store";
 import type { OfferType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const QUICK = [
-  { href: "/?tab=live", label: "🔴 Jetzt live" },
-  { href: "/?tab=escort", label: "💋 Escort" },
-  { href: "/?tab=begleitung", label: "🥂 Begleitung" },
-  { href: "/?tab=travel", label: "✈️ Travel" },
-  { href: "/?tab=sugar", label: "💎 Sugar" },
-  { href: "/?tab=shop", label: "🛍 Shop" },
-  { href: "/entdecken", label: "🔥 Entdecken" },
-  { href: "/buchungen", label: "📅 Meine Buchungen" },
-];
-
-export function FilterPanel() {
+export function FilterPanel({ hideOffer = false }: { hideOffer?: boolean }) {
   const f = useStore((s) => s.filters);
   const set = useStore((s) => s.setFilters);
   const reset = useStore((s) => s.resetFilters);
 
   return (
-    <div className="space-y-5">
-      <nav className="card p-2">
-        {QUICK.map((q) => (
-          <Link key={q.href} href={q.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-ink/5">
-            {q.label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="card space-y-4 p-4">
-        <div className="flex items-center justify-between">
+    <div>
+      <div className="grid gap-4 rounded-2xl bg-ink/5 p-4 sm:grid-cols-2">
+        <div className="flex items-center justify-between sm:col-span-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Filter</h3>
           <button className="text-xs text-magenta" onClick={reset}>
             Zurücksetzen
@@ -57,7 +37,7 @@ export function FilterPanel() {
           </div>
         )}
 
-        <div>
+        {!hideOffer && <div>
           <span className="label">Angebotsart</span>
           <div className="flex flex-wrap gap-1.5">
             {(["", "erotik", "begleitung", "travel", "sugar"] as (OfferType | "")[]).map((o) => (
@@ -70,7 +50,7 @@ export function FilterPanel() {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div>
           <label className="label" htmlFor="f-price">Preis bis: {f.maxPrice >= 1000 ? "egal" : `${f.maxPrice} €`}</label>
@@ -104,10 +84,6 @@ export function FilterPanel() {
           <input type="checkbox" className="h-4 w-4 accent-magenta" checked={f.verifiedOnly} onChange={(e) => set({ verifiedOnly: e.target.checked })} />
         </label>
       </div>
-      <p className="px-1 text-[11px] leading-relaxed text-muted">
-        Alle Anbieter:innen sind ausweis- und altersgeprüft. Keine Fake-Profile, keine Bots.{" "}
-        <Link href="/rechtliches/sicherheit" className="underline">Sicherheit</Link>
-      </p>
     </div>
   );
 }

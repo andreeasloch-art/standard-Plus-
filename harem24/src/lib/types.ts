@@ -102,7 +102,9 @@ export type TxKind =
   | "tip"
   | "ppv_unlock"
   | "super_like"
-  | "private_show";
+  | "private_show"
+  | "subscription"
+  | "shop_order";
 
 export interface Transaction {
   id: string;

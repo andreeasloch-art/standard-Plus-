@@ -14,6 +14,8 @@ const KIND_LABEL: Record<string, string> = {
   ppv_unlock: "PPV",
   super_like: "Super-Like",
   private_show: "Private Show",
+  subscription: "Abo",
+  shop_order: "Shop",
 };
 
 export default function WalletPage() {

@@ -2,88 +2,80 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BadgeCheck, Crown, Eye, Heart } from "lucide-react";
+import { BadgeCheck, Crown, Eye, Heart, Plane } from "lucide-react";
 import type { Profile } from "@/lib/types";
-import { OFFER_LABELS } from "@/lib/config";
-import { cn, eur, minPrice } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
+import { useUI } from "@/lib/ui";
 import { ProfileVisual } from "./ProfileVisual";
-import { StatusBadge } from "./StatusBadge";
 
-export function ProfileTile({ profile, size = "md" }: { profile: Profile; size?: "md" | "lg" }) {
+/** Große Profilkarte: Bild, Name, Stadt, Badges. Klick öffnet das Profil-Pop-up. */
+export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: () => void }) {
   const [hover, setHover] = useState(false);
   const fav = useStore((s) => s.favorites.includes(profile.id));
   const toggleFavorite = useStore((s) => s.toggleFavorite);
+  const openSheet = useUI((s) => s.open);
   const isLive = profile.status === "live";
 
   return (
     <Link
       data-theme="dark"
       href={`/profil/${profile.slug}`}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        if (onOpen) onOpen();
+        else openSheet({ t: "profile", id: profile.id });
+      }}
       className={cn(
-        "group relative block overflow-hidden rounded-2xl glow-hover",
+        "group relative block overflow-hidden rounded-3xl glow-hover",
         profile.vip ? "vip-frame" : "ring-1 ring-line",
       )}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      onFocus={() => setHover(true)}
-      onBlur={() => setHover(false)}
     >
-      <ProfileVisual profile={profile} animated={hover && isLive} className="aspect-[3/4] w-full" />
+      <ProfileVisual profile={profile} animated={hover && isLive} className="aspect-[3/4] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
 
-      {/* Hover = Live-Vorschau (in Produktion: stummgeschaltetes Low-Res-Preview des LiveKit-Streams) */}
-      {hover && isLive && (
-        <div className="absolute inset-x-0 top-10 flex justify-center">
-          <span className="glass rounded-full px-3 py-1 text-[11px] font-semibold text-white/90">▶ Live-Vorschau</span>
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
+        <div className="flex flex-wrap gap-1.5">
+          {isLive && (
+            <span className="chip live-pulse !border-0 !bg-magenta text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-white" /> Live
+            </span>
+          )}
+          {profile.status === "available_today" && <span className="chip !border-0 !bg-champagne text-black">Heute frei</span>}
+          {profile.status === "traveling" && (
+            <span className="chip !bg-violet/40 text-white"><Plane className="h-3 w-3" /> {profile.travelDestination}</span>
+          )}
         </div>
-      )}
-
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
-        <StatusBadge profile={profile} className="text-[10px]" />
         <button
           aria-label={fav ? "Aus Favoriten entfernen" : "Zu Favoriten"}
           onClick={(e) => {
             e.preventDefault();
+            e.stopPropagation();
             toggleFavorite(profile.id);
           }}
-          className="glass grid h-8 w-8 place-items-center rounded-full"
+          className="glass grid h-9 w-9 place-items-center rounded-full opacity-90 transition hover:scale-110"
         >
           <Heart className={cn("h-4 w-4", fav ? "fill-magenta text-magenta" : "text-white")} />
         </button>
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 pt-12">
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 pt-16">
         <div className="flex items-center gap-1.5">
-          <h3 className={cn("font-serif font-semibold text-white", size === "lg" ? "text-2xl" : "text-lg")}>
-            {profile.displayName}, {profile.age}
-          </h3>
-          {profile.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-sky-400" aria-label="Verifiziert" />}
+          <h3 className="truncate font-serif text-xl font-semibold text-white sm:text-2xl">{profile.displayName}</h3>
+          {profile.verified && <BadgeCheck className="h-5 w-5 shrink-0 text-sky-400" aria-label="Verifiziert" />}
           {profile.vip && <Crown className="h-4 w-4 shrink-0 text-gold" aria-label="VIP" />}
         </div>
-        <p className="truncate text-xs text-white/70">
-          {profile.city} · {profile.offers.map((o) => OFFER_LABELS[o]).join(" · ")}
-        </p>
-        <div className="mt-1.5 flex items-center justify-between text-xs">
-          {minPrice(profile) > 0 ? (
-            <span className="font-semibold text-gold">ab {eur(minPrice(profile))}</span>
+        <div className="flex items-center justify-between text-sm text-white/75">
+          <span>{profile.city}</span>
+          {isLive && profile.viewers ? (
+            <span className="flex items-center gap-1 text-xs"><Eye className="h-3.5 w-3.5" /> {profile.viewers}</span>
           ) : (
-            <span className="text-gold">Sugar</span>
-          )}
-          {isLive && profile.viewers && (
-            <span className="flex items-center gap-1 text-white/80">
-              <Eye className="h-3.5 w-3.5" /> {profile.viewers}
-            </span>
+            <span className="text-[9px] font-medium uppercase tracking-wider text-white/40">Demo</span>
           )}
         </div>
       </div>
-      {profile.topListing && (
-        <span className="absolute right-2.5 top-12 rounded-md bg-champagne px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
-          Top
-        </span>
-      )}
-      <span className="absolute bottom-[4.6rem] right-2.5 rounded bg-black/50 px-1 text-[9px] font-medium uppercase tracking-wider text-white/60">
-        Demo
-      </span>
     </Link>
   );
 }

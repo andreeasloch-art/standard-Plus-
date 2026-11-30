@@ -1,7 +1,7 @@
-# Harem24.com – Ausbaustufen 1 & 2
+# Harem24.com
 
 Premium-Plattform ab 18, die einen Escort-Marktplatz, Live-Cam & bezahlten Chat sowie Abo-/PPV-Inhalte vereint.
-Design: helles Schema als Standard (Champagner-Weiß, Aubergine, Magenta-/Gold-Akzente), Dark Mode per Umschalter in der Kopfleiste. Farben als Tokens in `src/app/globals.css`.
+Design: **Weniger zeigen, mehr beim Klick.** Dunkles Schema (Schwarz-Aubergine `#0D0611`, Magenta, Gold für VIP, Violett für Live) als Standard, helles Schema per Umschalter im Konto-Menü. Farben als Tokens in `src/app/globals.css`.
 
 Stack: **Next.js 15 (App Router) + Tailwind v4 + TypeScript**, Backend **Supabase/Postgres** (Schema in `supabase/migrations`).
 
@@ -17,11 +17,23 @@ npm run dev                  # http://localhost:3000
 Im **Demo-Modus** liegen alle Daten im Browser (localStorage). Altersprüfung und Zahlungen werden simuliert.
 Alle Profile sind erfundene Demo-Datensätze, als „Demo“ gekennzeichnet und nutzen generierte Platzhalter-Grafiken statt Fotos.
 
+## Bedienkonzept (Pop-ups statt Seiten)
+
+- **Startseite**: Suchleiste, 5 Kategorie-Kacheln (Live · Escort · Sugar · Shop · Entdecken) und ein Raster großer Profilkarten (Bild, Name, Stadt, Badges „Live“, „Verifiziert“, „Heute frei“).
+- **Alles Weitere öffnet sich als Pop-up**: auf dem Desktop zentriert mit Fade und leichtem Hochskalieren (200 ms) oder als Slide-in-Panel von rechts (Wallet, Dashboard), mobil als Bottom-Sheet. Schließen per X, Klick daneben, Wischen nach unten, Esc oder Browser-Zurück. Pop-ups lassen sich stapeln (Kategorie → Profil → Produkt).
+- **Profil-Pop-up**: Tabs Über mich | Galerie | Preise | Termin buchen | Chat | Shop, fixierte Aktionen unten: Chat starten · Private Show · Buchen · Abo. Melde-Button unter „Über mich“. Deep-Link `/profil/[slug]` öffnet das Pop-up direkt.
+- **Kategorien**: Live (nach Geschlecht), Escort (Erotik/Begleitung/Travel + Filter), Sugar (Sugardaddys & -mommys / Sugarbabys), Shop (Bilder, Videos, getragene Wäsche, Fetisch mit Tragedauer, Extras, anonymem Versand).
+- **Entdecken**: Swipe im Vollbild (rechts Interesse, links weiter, hoch Super-Like). Bei einem Match: Pop-up „Ihr passt zusammen“ → Chat / Treffen anfragen.
+- **Live-Raum**: Free-Chat mit Trinkgeld, Anfrage für Private- und Exklusiv-Show. Abgerechnet wird erst, wenn die Anbieterin annimmt. Es gibt keine automatische Annahme.
+- **Wallet** oben rechts → Aufladen-Panel. Fehlen Tokens, öffnet es sich automatisch.
+- **Anbieter-Bereich** `/anbieter`: großer Schalter „Live gehen“ (Kamera-Vorschau, Modus und Preise), Kacheln Termine · Chats (Preis: kostenlos/pro Nachricht/pro Minute) · Inhalte hochladen (öffentlich/Abo/PPV, Einverständnis weiterer Personen ist Pflicht) · Shop · Einnahmen nach Bereichen. Live gehen, Uploads und Shop erst nach bestandener Ausweis- und Selfie-Verifizierung.
+
+Code: `src/lib/ui.ts` (Pop-up-Stack mit History), `src/components/sheet/Sheet.tsx`, `src/components/sheets/*`.
+
 ## Was Stufe 1 enthält
 
 | Bereich | Route | Inhalt |
 |---|---|---|
-| Startseite | `/` | Live-Raster (Hover = Live-Vorschau), Tabs Live · Escort · Begleitung · Travel · Sugar · Shop · Entdecken, Filter links, Wallet rechts |
 | Altersprüfung | global | JMStV-Gate vor allen Erwachseneninhalten, Auswahl eines KJM-anerkannten AVS (Adapter in `src/lib/age-verification.ts`) |
 | Registrierung | `/registrieren`, `/anmelden` | Kund:in und/oder Anbieter:in in einem Account, 18+-Prüfung, Supabase Auth, sobald konfiguriert |
 | Verifizierung | `/verifizierung` | Tätigkeit → Ausweis → Selfie-Video mit Liveness-Geste (Kamera) → ProstSchG-Bescheinigung (bei Erotik/Travel) → Einverständnis & Notfallkontakt → Prüfung |
@@ -63,4 +75,4 @@ Logik in `src/lib/bookings.ts`, Datenbank in `supabase/migrations/0002_bookings.
 
 ## Nächste Ausbaustufen
 
-Content-Shop (Abo, PPV, Bundles, Wunschvideos, getragene Artikel mit anonymem Versand) → Cam-Streaming (LiveKit: Free → Private → Exklusiv) → Auszahlungs-Dashboard und bezahlte Platzierungen.
+Backend-Anbindung (Supabase-Tabellen für Shop, Abos, Uploads) → echtes Cam-Streaming (LiveKit) → Auszahlungen und bezahlte Platzierungen.
