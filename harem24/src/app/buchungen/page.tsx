@@ -80,7 +80,7 @@ function Bookings() {
       {list.length === 0 ? (
         <div className="card p-10 text-center text-muted">
           {tab === "aktiv" ? "Keine offenen Buchungen." : "Noch keine vergangenen Buchungen."}
-          <div><Link href="/?tab=escort" className="btn btn-primary mt-4">Escorts entdecken</Link></div>
+          <div><Link href="/" onClick={() => useStore.getState().setHomeFilters({ kind: "escort", category: "" })} className="btn btn-primary mt-4">Escorts entdecken</Link></div>
         </div>
       ) : (
         <div className="space-y-3">

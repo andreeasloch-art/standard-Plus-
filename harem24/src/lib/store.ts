@@ -59,11 +59,23 @@ export function deviceLabel() {
 /** Sitzungs-Cookie ohne Ablaufdatum: der Browser löscht ihn beim Schließen (gilt für alle Tabs) */
 const ALIVE = "h24_alive";
 export function markTabSession() {
-  if (typeof document === "undefined") return;
-  document.cookie = `${ALIVE}=1; path=/; SameSite=Strict${location.protocol === "https:" ? "; Secure" : ""}`;
+  try {
+    document.cookie = `${ALIVE}=1; path=/; SameSite=Strict${location.protocol === "https:" ? "; Secure" : ""}`;
+  } catch {
+    /* Cookies gesperrt (z. B. eingebettete Vorschau) – dann gilt nur der Inaktivitäts-Timer */
+  }
 }
 export function tabSessionAlive() {
-  return typeof document === "undefined" || document.cookie.split("; ").includes(`${ALIVE}=1`);
+  try {
+    if (document.cookie.split("; ").includes(`${ALIVE}=1`)) return true;
+    // Fehlt der Merker: nur abmelden, wenn Cookies hier überhaupt funktionieren (Probe schreiben/lesen)
+    document.cookie = "h24_probe=1; path=/; SameSite=Strict";
+    const works = document.cookie.includes("h24_probe=1");
+    document.cookie = "h24_probe=; path=/; max-age=0";
+    return !works;
+  } catch {
+    return true;
+  }
 }
 
 export interface Filters {
