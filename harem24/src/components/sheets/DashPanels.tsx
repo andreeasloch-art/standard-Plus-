@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BarChart3, CalendarClock, CheckCircle2, Coins, ImagePlus, MapPin, Radio, Rocket, ShieldCheck, Star, Trash2, Upload, Users } from "lucide-react";
 import { CITIES, COMMISSION } from "@/lib/config";
 import { BLACKLIST_REASONS, tourLabel } from "@/lib/extras";
+import { bookingEarningsNet } from "@/lib/bookings";
 import { COUNTRIES } from "@/lib/filters";
 import { useUI } from "@/lib/ui";
 import { AUDIENCE_LABELS, BOOST_DURATIONS, BOOST_PACKAGES, isActiveBoost, type BoostAudience, type BoostKind } from "@/lib/boost";
@@ -310,7 +311,7 @@ function EarningsPanel() {
   const bookings = useStore((s) => s.bookings);
   const verified = useStore((s) => s.user?.verification === "approved");
   // Demo: Buchungserlöse aus dem (stellvertretend bedienten) Posteingang; übrige Bereiche starten bei 0.
-  const bookingNet = bookings.filter((b) => b.depositState === "paid_out" || b.depositState === "forfeited").reduce((a, b) => a + b.depositEur * (1 - COMMISSION.booking), 0);
+  const bookingNet = bookingEarningsNet(bookings);
   const rows = [
     { k: "Buchungen (Anzahlungen)", v: bookingNet, c: COMMISSION.booking, color: "bg-gold" },
     { k: "Live-Shows", v: 0, c: COMMISSION.show, color: "bg-violet" },

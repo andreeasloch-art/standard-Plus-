@@ -32,7 +32,7 @@ await step('Wallet aufladen', async () => {
 await patch('s.balance = 5000');
 await p.reload(); await p.waitForTimeout(500);
 await step('Suche → Profil', async () => {
-  await p.goto(B); await p.click(mobile ? 'main button[aria-label="Suchen"]' : '[role=search] button >> nth=0'); await p.fill('#search-place', 'ber'); await p.keyboard.press('Enter');
+  await p.goto(B); await p.click(mobile ? 'nav[aria-label=Navigation] button:has-text("Suche")' : '[role=search] button >> nth=0'); await p.fill('#search-place', 'ber'); await p.keyboard.press('Enter');
   await p.locator(`${D} .btn-primary`).click(); await p.waitForTimeout(500);
   const n = await p.locator('main a[href^="/profil/"]').count(); check(n > 0, 'keine Treffer'); return `${n} Profile in Berlin`;
 });

@@ -97,7 +97,7 @@ for (const vp of VIEWPORTS) {
   await home(); await p.locator('main a[href^="/profil"]').first().click(); await p.waitForTimeout(600); await record('Profil-Popup', vp);
   const tabs = await p.locator(`${dlg} [role=tab]`).allInnerTexts();
   for (let i = 0; i < tabs.length; i++) { await p.locator(`${dlg} [role=tab]`).nth(i).click(); await p.waitForTimeout(400); await record(`Profil-Tab ${tabs[i].trim()}`, vp); }
-  await home(); await p.click(vp[0] < 1024 ? 'main button[aria-label="Suchen"]' : '[role=search] button >> nth=1'); await record('Suche', vp);
+  await home(); await p.click(vp[0] < 1024 ? 'nav[aria-label=Navigation] button:has-text("Suche")' : '[role=search] button >> nth=1'); await record('Suche', vp);
   await p.keyboard.press('Escape'); await home(); await p.click('main button[aria-label="Filter"]'); await record('Filter', vp);
   await p.keyboard.press('Escape'); await home(); await p.click('header button[aria-label^="Wallet"]'); await record('Wallet-Popup', vp);
   await p.keyboard.press('Escape'); await home();

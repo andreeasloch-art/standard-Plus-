@@ -11,6 +11,7 @@ import { LANGUAGES } from "@/lib/config";
 import { LOYALTY, loyaltyOf, PLUS_TOKENS, scheduleOf, wishlistOf } from "@/lib/extras";
 import { signOut } from "@/lib/auth";
 import { PrivacyPanel, SecurityPanel } from "@/components/account/SecurityPanel";
+import { ClientAtAGlance } from "@/components/account/AtAGlance";
 import { useUI } from "@/lib/ui";
 import { cn, tokensToEur } from "@/lib/utils";
 import { ProfileTile } from "@/components/ProfileTile";
@@ -62,6 +63,13 @@ export default function AccountPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pt-4">
+      <ClientAtAGlance
+        onShowAbos={() => {
+          setTab("abos");
+          document.getElementById("uebersicht")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
+
       {/* Kopf mit Treue-Level */}
       <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
         <div className="card p-5">
@@ -113,7 +121,7 @@ export default function AccountPage() {
       </div>
 
       {/* Übersicht */}
-      <div className="card p-2 sm:p-4">
+      <div className="card p-2 sm:p-4" id="uebersicht">
         <div className="flex gap-1 overflow-x-auto p-1 scrollbar-none">
           {([["favoriten", `Favoriten (${favorites.length})`], ["verlauf", "Verlauf"], ["abos", `Abos (${subs.length})`], ["bestellungen", "Bestellungen"], ["wallet", "Wallet"]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={cn("shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold", tab === k ? "bg-magenta text-white" : "text-muted hover:bg-white hover:text-ink")}>{l}</button>

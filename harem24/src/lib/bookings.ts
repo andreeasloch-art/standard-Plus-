@@ -164,3 +164,7 @@ export function dayOffsetOf(date: Date) {
   b.setHours(0, 0, 0, 0);
   return Math.round((b.getTime() - a.getTime()) / 864e5);
 }
+
+/** Auszahlbare Netto-Einnahmen aus Anzahlungen (abgeschlossen oder einbehalten), nach Provision */
+export const bookingEarningsNet = (bookings: Booking[]) =>
+  bookings.filter((b) => b.depositState === "paid_out" || b.depositState === "forfeited").reduce((a, b) => a + b.depositEur * (1 - COMMISSION.booking), 0);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Ban, CalendarDays, Folder, Heart, ImagePlus, MessageCircle, Plane, Rocket, ShieldAlert, ShieldCheck, ShoppingBag, Share2, UserRound, Users, Wallet } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { ProviderAtAGlance } from "@/components/account/AtAGlance";
 import { useUI, type DashPanel } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,8 @@ export default function ProviderDashboard() {
           </Link>
         )}
       </div>
+
+      <ProviderAtAGlance />
 
       {/* Großer Live-Schalter */}
       <button
