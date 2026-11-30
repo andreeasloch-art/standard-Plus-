@@ -181,6 +181,7 @@ function SwipeCard({
 
   return (
     <div
+      data-theme="dark"
       className={`absolute inset-0 touch-none select-none overflow-hidden rounded-3xl ${profile.vip ? "vip-frame" : "ring-1 ring-line"}`}
       style={{
         transform: isTop
@@ -204,7 +205,7 @@ function SwipeCard({
       </div>
       <div className="absolute left-3 top-7 flex flex-wrap gap-1.5">
         <StatusBadge profile={profile} />
-        {profile.topListing && <span className="chip !bg-gold text-black">Highlight</span>}
+        {profile.topListing && <span className="chip !bg-champagne text-black">Highlight</span>}
       </div>
 
       {intent === "right" && <Stamp className="left-6 top-24 -rotate-12 border-emerald-400 text-emerald-400">Interesse</Stamp>}
@@ -245,7 +246,7 @@ function Stamp({ children, className }: { children: React.ReactNode; className: 
 function MatchOverlay({ profile, onClose, onChat }: { profile: Profile; onClose: () => void; onChat: () => void }) {
   const user = useStore((s) => s.user);
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-black/80 p-6 backdrop-blur" onClick={onClose}>
+    <div data-theme="dark" className="fixed inset-0 z-[80] grid place-items-center bg-black/80 p-6 backdrop-blur" onClick={onClose}>
       <div className="w-full max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
         <p className="font-serif text-5xl italic text-magenta drop-shadow-[0_0_24px_#ff2e88]">It&apos;s a Match!</p>
         <p className="mt-2 text-muted">Du und {profile.displayName} habt beide Interesse gezeigt.</p>

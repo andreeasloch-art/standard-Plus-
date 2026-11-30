@@ -57,7 +57,7 @@ export default function ProfilePage() {
     <div className="space-y-6">
       {/* Kopfbereich */}
       <section className="grid gap-5 md:grid-cols-[minmax(0,380px)_1fr]">
-        <div className={cn("relative self-start overflow-hidden rounded-3xl", profile.vip ? "vip-frame" : "ring-1 ring-line")}>
+        <div data-theme="dark" className={cn("relative self-start overflow-hidden rounded-3xl", profile.vip ? "vip-frame" : "ring-1 ring-line")}>
           <ProfileVisual profile={profile} className="aspect-[3/4] w-full" watermark={watermark} animated={profile.status === "live"} />
           <div className="absolute left-3 top-3">
             <StatusBadge profile={profile} />
@@ -97,7 +97,7 @@ export default function ProfilePage() {
               <span className="mx-2">·</span>
               <Star className="h-4 w-4 fill-gold text-gold" /> {avg.toFixed(1)} ({reviews.length})
             </p>
-            <p className="mt-3 font-serif text-xl italic text-white/90">„{profile.headline}“</p>
+            <p className="mt-3 font-serif text-xl italic text-ink/90">„{profile.headline}“</p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -135,7 +135,7 @@ export default function ProfilePage() {
 
           <div className="card p-4">
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Über mich</h2>
-            <p className="text-sm leading-relaxed text-white/85">{profile.about}</p>
+            <p className="text-sm leading-relaxed text-ink/85">{profile.about}</p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -172,7 +172,7 @@ export default function ProfilePage() {
             <span className="absolute inset-0 grid place-items-center">
               <span className="glass grid h-12 w-12 place-items-center rounded-full"><Play className="h-5 w-5" /></span>
             </span>
-            <span className="absolute bottom-1.5 left-1.5 chip !bg-black/60 text-[10px]">Video-Intro</span>
+            <span className="absolute bottom-1.5 left-1.5 chip !bg-black/60 text-[10px] text-white">Video-Intro</span>
           </button>
           {Array.from({ length: profile.galleryCount - 1 }).map((_, i) => (
             <button key={i} className="overflow-hidden rounded-xl" onClick={() => setLightbox(i + 1)} aria-label={`Bild ${i + 2}`}>
@@ -203,9 +203,9 @@ export default function ProfilePage() {
             <article key={r.id} className="card p-4">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-semibold">{r.author}</span>
-                <span className="text-gold">{"★".repeat(r.rating)}<span className="text-white/20">{"★".repeat(5 - r.rating)}</span></span>
+                <span className="text-gold">{"★".repeat(r.rating)}<span className="text-ink/20">{"★".repeat(5 - r.rating)}</span></span>
               </div>
-              <p className="mt-2 text-sm text-white/80">{r.text}</p>
+              <p className="mt-2 text-sm text-ink/80">{r.text}</p>
               <p className="mt-2 text-[11px] text-muted">
                 {new Date(r.date).toLocaleDateString("de-DE")} {r.verifiedBooking && "· ✓ Verifizierte Buchung"}
               </p>
@@ -298,12 +298,12 @@ function Availability({ profile }: { profile: NonNullable<ReturnType<typeof getP
             className={cn(
               "rounded-lg p-2 text-center text-xs",
               state === "frei" && "bg-emerald-500/15 text-emerald-300",
-              state === "belegt" && "bg-white/5 text-muted line-through",
+              state === "belegt" && "bg-ink/5 text-muted line-through",
               state === "reise" && "bg-violet/20 text-violet-200",
             )}
           >
             <div className="text-[10px] uppercase">{d.toLocaleDateString("de-DE", { weekday: "short" })}</div>
-            <div className="text-base font-semibold">{d.getDate()}</div>
+            <div className="text-[1rem] font-semibold">{d.getDate()}</div>
           </div>
         ))}
       </div>

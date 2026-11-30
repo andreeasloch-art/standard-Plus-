@@ -10,6 +10,8 @@ import {
   Compass,
   Flame,
   Home,
+  Moon,
+  Sun,
   MessageCircle,
   Plus,
   ShieldCheck,
@@ -36,6 +38,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const gated = !UNGATED.some((p) => pathname.startsWith(p));
   const fullBleed = pathname.startsWith("/entdecken") || pathname.startsWith("/chat/");
   const showSidebars = !fullBleed && !pathname.startsWith("/verifizierung") && !pathname.startsWith("/registrieren") && !pathname.startsWith("/admin") && !pathname.startsWith("/buchen/");
+
+  const theme = useStore((s) => s.theme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0D0611" : "#FBF6F9");
+  }, [theme]);
 
   useEffect(() => {
     // Falls persist-Hydration ohne gespeicherten Zustand schon durch ist
@@ -112,6 +120,7 @@ function TopBar() {
               </Link>
             </>
           )}
+          <ThemeToggle />
           <button
             className="btn btn-ghost !p-2 lg:hidden"
             aria-label="Filter"
@@ -128,7 +137,7 @@ function TopBar() {
             href={t.href}
             className={cn(
               "relative shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition",
-              tab === t.key ? "bg-white text-base" : "text-muted hover:bg-white/5 hover:text-ink",
+              tab === t.key ? "bg-ink text-base-2" : "text-muted hover:bg-ink/5 hover:text-ink",
             )}
           >
             {t.key === "live" && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-magenta live-pulse" />}
@@ -155,6 +164,22 @@ function TopBar() {
   );
 }
 
+function ThemeToggle() {
+  const theme = useStore((s) => s.theme);
+  const setTheme = useStore((s) => s.setTheme);
+  const dark = theme === "dark";
+  return (
+    <button
+      className="btn btn-ghost !p-2"
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      aria-label={dark ? "Helles Design" : "Dunkles Design"}
+      title={dark ? "Helles Design" : "Dunkles Design"}
+    >
+      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </button>
+  );
+}
+
 function NotificationBell() {
   const notifications = useStore((s) => s.notifications);
   const markRead = useStore((s) => s.markNotificationsRead);
@@ -172,7 +197,7 @@ function NotificationBell() {
       >
         <Bell className="h-4 w-4" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-magenta px-1 text-[10px] font-bold">
+          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-magenta px-1 text-[10px] font-bold text-white">
             {unread}
           </span>
         )}
@@ -185,7 +210,7 @@ function NotificationBell() {
               key={n.id}
               href={n.href ?? "#"}
               onClick={() => setOpen(false)}
-              className={cn("block rounded-xl p-3 text-sm hover:bg-white/5", !n.read && "bg-magenta/10")}
+              className={cn("block rounded-xl p-3 text-sm hover:bg-ink/5", !n.read && "bg-magenta/10")}
             >
               {n.text}
               <div className="mt-0.5 text-[11px] text-muted">{new Date(n.at).toLocaleString("de-DE")}</div>
@@ -241,8 +266,8 @@ export function WalletPanel() {
           <ul className="space-y-2 text-sm">
             {tx.slice(0, 5).map((t) => (
               <li key={t.id} className="flex justify-between gap-2">
-                <span className="truncate text-white/80">{t.label}</span>
-                <span className={t.tokens > 0 ? "text-emerald-400" : "text-white/60"}>
+                <span className="truncate text-ink/80">{t.label}</span>
+                <span className={t.tokens > 0 ? "text-emerald-400" : "text-ink/60"}>
                   {t.tokens > 0 ? "+" : ""}
                   {t.tokens}
                 </span>
@@ -262,7 +287,7 @@ export function WalletPanel() {
           <ul className="space-y-2">
             {favProfiles.slice(0, 6).map((p) => (
               <li key={p.id}>
-                <Link href={`/profil/${p.slug}`} className="flex items-center justify-between rounded-lg p-1.5 text-sm hover:bg-white/5">
+                <Link href={`/profil/${p.slug}`} className="flex items-center justify-between rounded-lg p-1.5 text-sm hover:bg-ink/5">
                   <span>{p.displayName}</span>
                   <span className={cn("text-[11px]", p.status === "live" ? "text-magenta" : "text-muted")}>
                     {p.status === "live" ? "● live" : p.status === "online" ? "online" : ""}
@@ -275,7 +300,7 @@ export function WalletPanel() {
       </div>
 
       {user?.roles.includes("anbieter") && user.verification !== "approved" && (
-        <Link href="/verifizierung" className="card flex items-center gap-3 border-gold/40 p-4 text-sm hover:bg-white/5">
+        <Link href="/verifizierung" className="card flex items-center gap-3 border-gold/40 p-4 text-sm hover:bg-ink/5">
           <ShieldCheck className="h-5 w-5 text-gold" />
           <span>
             {user.verification === "pending" ? "Verifizierung in Prüfung" : "Jetzt verifizieren & Profil freischalten"}

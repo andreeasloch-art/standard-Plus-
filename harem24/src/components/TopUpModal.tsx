@@ -66,7 +66,7 @@ export function TopUpModal() {
               onClick={() => setPkg(i)}
               className={cn(
                 "relative rounded-2xl border p-4 text-left transition",
-                pkg === i ? "border-gold bg-gold/10" : "border-line hover:border-white/20",
+                pkg === i ? "border-gold bg-gold/10" : "border-line hover:border-ink/20",
               )}
             >
               <div className="flex items-center gap-1.5 text-lg font-bold">
@@ -74,7 +74,7 @@ export function TopUpModal() {
               </div>
               <div className="text-sm text-muted">{eur(p.eur)}</div>
               {p.bonus && (
-                <span className="absolute right-2 top-2 rounded-full bg-magenta px-1.5 text-[10px] font-bold">{p.bonus}</span>
+                <span className="absolute right-2 top-2 rounded-full bg-magenta px-1.5 text-[10px] font-bold text-white">{p.bonus}</span>
               )}
             </button>
           ))}

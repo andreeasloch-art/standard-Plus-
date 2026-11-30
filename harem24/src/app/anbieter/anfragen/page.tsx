@@ -112,7 +112,7 @@ function RequestCard({ b, all }: { b: Booking; all: Booking[] }) {
   return (
     <article className="card p-4">
       <Head b={b} />
-      <blockquote className="mt-3 rounded-xl bg-base p-3 text-sm italic text-white/85">„{b.message}“</blockquote>
+      <blockquote className="mt-3 rounded-xl bg-base p-3 text-sm italic text-ink/85">„{b.message}“</blockquote>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs text-gold"><Clock className="h-3.5 w-3.5" /> Antwortfrist: noch {timeUntil(b.respondBy)} · Anzahlung {eur(b.depositEur)} reserviert</span>
         {!declining && (
@@ -153,7 +153,7 @@ function UpcomingCard({ b }: { b: Booking }) {
   return (
     <article className="card p-4">
       <Head b={b} />
-      <blockquote className="mt-3 rounded-xl bg-base p-3 text-sm italic text-white/85">„{b.message}“</blockquote>
+      <blockquote className="mt-3 rounded-xl bg-base p-3 text-sm italic text-ink/85">„{b.message}“</blockquote>
 
       {/* Sicherheits-Check-in */}
       <div className="mt-3 rounded-xl border border-violet/40 bg-violet/10 p-3">

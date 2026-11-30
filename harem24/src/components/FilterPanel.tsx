@@ -26,7 +26,7 @@ export function FilterPanel() {
     <div className="space-y-5">
       <nav className="card p-2">
         {QUICK.map((q) => (
-          <Link key={q.href} href={q.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">
+          <Link key={q.href} href={q.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-ink/5">
             {q.label}
           </Link>
         ))}
@@ -64,7 +64,7 @@ export function FilterPanel() {
               <button
                 key={o || "all"}
                 onClick={() => set({ offer: o })}
-                className={cn("chip", f.offer === o && "!border-magenta !bg-magenta/20 text-white")}
+                className={cn("chip", f.offer === o && "!border-magenta !bg-magenta/15 text-magenta")}
               >
                 {o ? OFFER_LABELS[o] : "Alle"}
               </button>

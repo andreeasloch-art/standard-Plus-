@@ -175,7 +175,7 @@ function BookingForm() {
                 <button
                   key={`${p.offer}-${p.unit}`}
                   onClick={() => chooseOffer(i)}
-                  className={cn("rounded-xl border p-3 text-left transition", i === priceIdx ? "border-magenta bg-magenta/10" : "border-line hover:border-white/20")}
+                  className={cn("rounded-xl border p-3 text-left transition", i === priceIdx ? "border-magenta bg-magenta/10" : "border-line hover:border-ink/20")}
                 >
                   <div className="text-xs text-muted">{OFFER_LABELS[p.offer]}</div>
                   <div className="flex items-baseline justify-between">
@@ -205,7 +205,7 @@ function BookingForm() {
                   onClick={() => setDayOffset(i)}
                   className={cn(
                     "w-14 shrink-0 rounded-xl border p-2 text-center text-xs transition",
-                    dayOffset === i ? "border-magenta bg-magenta text-white" : state === "frei" ? "border-line bg-emerald-500/10 text-emerald-200 hover:border-emerald-400/60" : state === "reise" ? "border-line bg-violet/15 text-violet-200" : "border-transparent bg-white/5 text-muted line-through opacity-50",
+                    dayOffset === i ? "border-magenta bg-magenta text-white" : state === "frei" ? "border-line bg-emerald-500/10 text-emerald-200 hover:border-emerald-400/60" : state === "reise" ? "border-line bg-violet/15 text-violet-200" : "border-transparent bg-ink/5 text-muted line-through opacity-50",
                   )}
                   aria-label={`${d.toLocaleDateString("de-DE")} ${state}`}
                 >
@@ -236,7 +236,7 @@ function BookingForm() {
           <Section n={3} title="Treffpunkt">
             <div className="flex flex-wrap gap-2">
               {locationsFor(sel.offer).map((l) => (
-                <button key={l} onClick={() => setLocType(l)} className={cn("chip !px-3 !py-1.5 !text-sm", locType === l && "!border-magenta !bg-magenta/20 text-white")}>
+                <button key={l} onClick={() => setLocType(l)} className={cn("chip !px-3 !py-1.5 !text-sm", locType === l && "!border-magenta !bg-magenta/15 text-magenta")}>
                   {LOCATION_LABELS[l]}
                 </button>
               ))}

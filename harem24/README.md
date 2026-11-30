@@ -1,6 +1,8 @@
 # Harem24.com – Ausbaustufen 1 & 2
 
 Premium-Plattform ab 18, die einen Escort-Marktplatz, Live-Cam & bezahlten Chat sowie Abo-/PPV-Inhalte vereint.
+Design: helles Schema als Standard (Champagner-Weiß, Aubergine, Magenta-/Gold-Akzente), Dark Mode per Umschalter in der Kopfleiste. Farben als Tokens in `src/app/globals.css`.
+
 Stack: **Next.js 15 (App Router) + Tailwind v4 + TypeScript**, Backend **Supabase/Postgres** (Schema in `supabase/migrations`).
 
 ## Starten

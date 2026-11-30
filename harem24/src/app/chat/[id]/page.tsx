@@ -146,8 +146,8 @@ export default function ChatPage() {
           </button>
           {menuOpen && (
             <div className="glass absolute right-0 top-11 z-20 w-48 rounded-xl p-1 text-sm">
-              <button className="block w-full rounded-lg px-3 py-2 text-left hover:bg-white/5" onClick={() => { setReportOpen(true); setMenuOpen(false); }}>Melden</button>
-              <button className="block w-full rounded-lg px-3 py-2 text-left text-red-300 hover:bg-white/5" onClick={() => { block(profile.id); router.push("/chat"); }}>Blockieren</button>
+              <button className="block w-full rounded-lg px-3 py-2 text-left hover:bg-ink/5" onClick={() => { setReportOpen(true); setMenuOpen(false); }}>Melden</button>
+              <button className="block w-full rounded-lg px-3 py-2 text-left text-red-300 hover:bg-ink/5" onClick={() => { block(profile.id); router.push("/chat"); }}>Blockieren</button>
             </div>
           )}
         </div>

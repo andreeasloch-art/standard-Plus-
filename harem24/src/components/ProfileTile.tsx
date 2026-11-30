@@ -18,6 +18,7 @@ export function ProfileTile({ profile, size = "md" }: { profile: Profile; size?:
 
   return (
     <Link
+      data-theme="dark"
       href={`/profil/${profile.slug}`}
       className={cn(
         "group relative block overflow-hidden rounded-2xl glow-hover",
@@ -76,7 +77,7 @@ export function ProfileTile({ profile, size = "md" }: { profile: Profile; size?:
         </div>
       </div>
       {profile.topListing && (
-        <span className="absolute right-2.5 top-12 rounded-md bg-gold px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
+        <span className="absolute right-2.5 top-12 rounded-md bg-champagne px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
           Top
         </span>
       )}

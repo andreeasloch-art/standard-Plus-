@@ -85,6 +85,8 @@ export type UserReview = Review & { profileId: string; bookingId: string };
 type SpendResult = { ok: true } | { ok: false; reason: "insufficient" | "auth" };
 
 interface State {
+  theme: "light" | "dark";
+  setTheme: (t: "light" | "dark") => void;
   ageVerified: boolean;
   ageVerifiedVia?: string;
   user: User | null;
@@ -171,6 +173,8 @@ function seedConversation(profileId: string, matched: boolean): Conversation {
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
+      theme: "light",
+      setTheme: (theme) => set({ theme }),
       ageVerified: false,
       user: null,
       balance: 0,

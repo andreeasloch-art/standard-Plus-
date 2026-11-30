@@ -1,6 +1,33 @@
 @import "tailwindcss";
 
 @theme {
+  /* Hell (Standard) – Champagner-Weiß mit Aubergine */
+  --color-base: #fbf6f9;
+  --color-base-2: #ffffff;
+  --color-base-3: #f5ecf2;
+  --color-line: #ebdde6;
+  --color-magenta: #e0177a;
+  --color-gold: #a0701f;
+  --color-champagne: #e8c27a;
+  --color-violet: #7c3aed;
+  --color-ink: #1e0f24;
+  --color-muted: #6f5a79;
+  /* Status-Akzente: auf hellem Grund dunkler, im Dark Mode pastell */
+  --color-emerald-200: #047857;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0284c7;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+  --color-violet-200: #6d28d9;
+  --color-violet-300: #6d28d9;
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Dunkel – global per <html data-theme="dark"> oder lokal für Bild-Overlays */
+[data-theme="dark"] {
   --color-base: #0d0611;
   --color-base-2: #150a1b;
   --color-base-3: #1e1026;
@@ -10,17 +37,29 @@
   --color-violet: #8b5cf6;
   --color-ink: #f5eef8;
   --color-muted: #a993b5;
-  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
-  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-violet-200: #ddd6fe;
+  --color-violet-300: #c4b5fd;
+  color-scheme: dark;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
 body {
   background: var(--color-base);
+  color: var(--color-ink);
+}
+
+[data-theme="dark"] {
   color: var(--color-ink);
 }
 
@@ -35,15 +74,19 @@ body {
 
 @layer components {
   .glass {
-    background: color-mix(in srgb, var(--color-base-2) 70%, transparent);
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-base-2) 72%, transparent);
     backdrop-filter: blur(18px) saturate(140%);
     -webkit-backdrop-filter: blur(18px) saturate(140%);
-    border: 1px solid color-mix(in srgb, white 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
   }
   .card {
     background: var(--color-base-2);
     border: 1px solid var(--color-line);
     border-radius: 1rem;
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--color-ink) 4%, transparent),
+      0 10px 30px -18px color-mix(in srgb, var(--color-ink) 18%, transparent);
   }
   .btn {
     display: inline-flex;
@@ -71,7 +114,7 @@ body {
     box-shadow: 0 0 32px -2px color-mix(in srgb, var(--color-magenta) 80%, transparent);
   }
   .btn-gold {
-    background: linear-gradient(135deg, #f3d9a1, var(--color-gold) 50%, #b8904a);
+    background: linear-gradient(135deg, #f6e2b5, #e8c27a 50%, #cfa159);
     color: #22140a;
   }
   .btn-violet {
@@ -80,12 +123,12 @@ body {
     box-shadow: 0 0 24px -6px var(--color-violet);
   }
   .btn-ghost {
-    background: color-mix(in srgb, white 6%, transparent);
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
     color: var(--color-ink);
-    border: 1px solid color-mix(in srgb, white 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
   }
   .btn-ghost:hover:not(:disabled) {
-    background: color-mix(in srgb, white 12%, transparent);
+    background: color-mix(in srgb, var(--color-ink) 10%, transparent);
   }
   .input {
     width: 100%;
@@ -118,8 +161,8 @@ body {
     padding: 0.2rem 0.6rem;
     font-size: 0.72rem;
     font-weight: 600;
-    background: color-mix(in srgb, white 7%, transparent);
-    border: 1px solid color-mix(in srgb, white 8%, transparent);
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
   }
   .vip-frame {
     box-shadow:

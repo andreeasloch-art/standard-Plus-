@@ -43,7 +43,7 @@ export function AgeGate() {
             <label
               key={p.id}
               className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
-                provider === p.id ? "border-magenta bg-magenta/10" : "border-line hover:border-white/20"
+                provider === p.id ? "border-magenta bg-magenta/10" : "border-line hover:border-ink/20"
               }`}
             >
               <input

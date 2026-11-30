@@ -38,7 +38,7 @@ export default function ChatListPage() {
               const last = [...c.messages].reverse().find((m) => m.kind !== "system");
               return (
                 <li key={c.id}>
-                  <Link href={`/chat/${c.id}`} className="flex items-center gap-3 p-4 hover:bg-white/5">
+                  <Link href={`/chat/${c.id}`} className="flex items-center gap-3 p-4 hover:bg-ink/5">
                     <div className="relative">
                       <ProfileVisual profile={p} className="h-14 w-14 rounded-full" />
                       {(p.status === "live" || p.status === "online") && (

@@ -61,14 +61,14 @@ export default function AccountPage() {
           <span className="flex items-center gap-3"><Crown className="h-5 w-5 text-gold" /><span><b>Premium</b><br /><span className="text-sm text-muted">Werbefrei, Inkognito, Vorabzugang zu neuen Profilen.</span></span></span>
           <button className="btn btn-gold !py-2" disabled title="Abo-Abrechnung folgt mit dem Content-Shop">Bald</button>
         </div>
-        <Link href="/buchungen" className="flex items-center gap-3 p-4 hover:bg-white/5"><CalendarDays className="h-5 w-5 text-magenta" /> Meine Buchungen</Link>
-        <Link href="/anbieter/anfragen" className="flex items-center gap-3 p-4 hover:bg-white/5"><Inbox className="h-5 w-5 text-gold" /> Buchungsanfragen (Anbieter-Ansicht)</Link>
-        <Link href="/wallet" className="flex items-center gap-3 p-4 hover:bg-white/5"><Wallet className="h-5 w-5 text-gold" /> Wallet & Transaktionen</Link>
+        <Link href="/buchungen" className="flex items-center gap-3 p-4 hover:bg-ink/5"><CalendarDays className="h-5 w-5 text-magenta" /> Meine Buchungen</Link>
+        <Link href="/anbieter/anfragen" className="flex items-center gap-3 p-4 hover:bg-ink/5"><Inbox className="h-5 w-5 text-gold" /> Buchungsanfragen (Anbieter-Ansicht)</Link>
+        <Link href="/wallet" className="flex items-center gap-3 p-4 hover:bg-ink/5"><Wallet className="h-5 w-5 text-gold" /> Wallet & Transaktionen</Link>
         {user.roles.includes("anbieter") && (
-          <Link href="/verifizierung" className="flex items-center gap-3 p-4 hover:bg-white/5"><ShieldCheck className="h-5 w-5 text-sky-300" /> Verifizierung ({user.verification})</Link>
+          <Link href="/verifizierung" className="flex items-center gap-3 p-4 hover:bg-ink/5"><ShieldCheck className="h-5 w-5 text-sky-300" /> Verifizierung ({user.verification})</Link>
         )}
         {!user.roles.includes("anbieter") && (
-          <Link href="/verifizierung" className="flex items-center gap-3 p-4 hover:bg-white/5"><ShieldCheck className="h-5 w-5 text-gold" /> Auch als Anbieter:in starten</Link>
+          <Link href="/verifizierung" className="flex items-center gap-3 p-4 hover:bg-ink/5"><ShieldCheck className="h-5 w-5 text-gold" /> Auch als Anbieter:in starten</Link>
         )}
       </div>
 

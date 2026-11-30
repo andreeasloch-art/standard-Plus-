@@ -61,9 +61,9 @@ function Bookings() {
           <h1 className="font-serif text-3xl">Meine Buchungen</h1>
           <p className="text-sm text-muted">Anzahlungen aktuell reserviert/hinterlegt: <b className="text-gold">{eur(held)}</b></p>
         </div>
-        <div className="flex rounded-full bg-white/5 p-1">
+        <div className="flex rounded-full bg-ink/5 p-1">
           {(["aktiv", "vergangen"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={cn("rounded-full px-4 py-1.5 text-sm font-semibold capitalize", tab === t ? "bg-white text-base" : "text-muted")}>
+            <button key={t} onClick={() => setTab(t)} className={cn("rounded-full px-4 py-1.5 text-sm font-semibold capitalize", tab === t ? "bg-ink text-base-2" : "text-muted")}>
               {t}
             </button>
           ))}
@@ -200,7 +200,7 @@ function ReviewForm({ bookingId, name }: { bookingId: string; name: string }) {
       <div className="flex gap-1" role="radiogroup" aria-label="Sterne">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} onClick={() => setRating(n)} aria-label={`${n} Sterne`} aria-checked={rating === n} role="radio">
-            <Star className={cn("h-6 w-6", n <= rating ? "fill-gold text-gold" : "text-white/20")} />
+            <Star className={cn("h-6 w-6", n <= rating ? "fill-gold text-gold" : "text-ink/20")} />
           </button>
         ))}
       </div>

@@ -129,7 +129,7 @@ export default function VerificationPage() {
 
       <ol className="mt-6 flex gap-1 overflow-x-auto scrollbar-none">
         {steps.map((s, i) => (
-          <li key={s.key} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold", i === step ? "bg-magenta text-white" : i < step ? "bg-emerald-500/15 text-emerald-300" : "bg-white/5 text-muted")}>
+          <li key={s.key} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold", i === step ? "bg-magenta text-white" : i < step ? "bg-emerald-500/15 text-emerald-300" : "bg-ink/5 text-muted")}>
             {i < step ? <Check className="h-3.5 w-3.5" /> : <s.icon className="h-3.5 w-3.5" />} {s.label}
           </li>
         ))}
