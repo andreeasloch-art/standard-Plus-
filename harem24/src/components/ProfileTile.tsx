@@ -9,7 +9,7 @@ import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { isSponsored } from "@/lib/boost";
 import { profileTags } from "@/lib/filters";
-import { useT } from "@/lib/i18n";
+import { useT, type I18nKey } from "@/lib/i18n";
 import { activeTourOf, nextTourOf, tourLabel } from "@/lib/extras";
 import { ProfileVisual } from "./ProfileVisual";
 
@@ -69,8 +69,10 @@ export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: ()
           {online && <span className="h-2 w-2 shrink-0 rounded-full bg-online" aria-label="online" />}
         </div>
         <p className="truncate text-sm text-muted">{profile.city}</p>
+        <p className="truncate text-xs font-medium text-violet/80">{profile.kinds.filter((k) => k !== "pornostar").map((k) => t(`k_${k}` as I18nKey)).join(" · ")}</p>
         {tour && <p className="truncate text-xs font-semibold text-violet">✈ {tourLabel(tour)}</p>}
         <div className="mt-1.5 flex flex-wrap gap-1">
+          {profile.kinds.includes("pornostar") && <Tag className="bg-champagne/20 text-gold">★ {t("k_pornostar")}</Tag>}
           {tags.verified && <Tag className="text-sky-700 bg-sky-50"><BadgeCheck className="h-3 w-3" /> {t("tag_verified")}</Tag>}
           {tags.new && <Tag className="bg-magenta/10 text-magenta">{t("tag_new")}</Tag>}
           {tags.video && <Tag className="bg-base-2 text-ink">{t("tag_video")}</Tag>}

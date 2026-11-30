@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Building2, CalendarDays, ChevronRight, Gem, Globe2, MapPin, Plane, Search, ShoppingBag, Sparkles, UserRound, Video, Wine, X } from "lucide-react";
+import { Building2, Camera, CalendarDays, Clapperboard, Heart, ChevronRight, Gem, Globe2, MapPin, Plane, Search, ShoppingBag, Sparkles, UserRound, Video, Wine, X } from "lucide-react";
 import { DEMO_PROFILES } from "@/lib/demo-data";
 import { AGENCIES } from "@/lib/extras";
 import { BOUNDS, CATEGORY_KEYS, COUNTRIES, countByCity, matches, type CategoryKey, type HomeFilters } from "@/lib/filters";
@@ -10,12 +10,20 @@ import { useT, type I18nKey } from "@/lib/i18n";
 import { normalize, suggestNames, suggestPlaces } from "@/lib/search";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
+import { PROFILE_KINDS, type ProfileKind } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Sheet } from "../sheet/Sheet";
 import { RangeSlider } from "../RangeSlider";
 
 export type SearchStep = "wo" | "was" | "wann" | "wer";
-type Draft = Pick<HomeFilters, "country" | "city" | "category" | "when" | "gender" | "q" | "age">;
+type Draft = Pick<HomeFilters, "country" | "city" | "kind" | "category" | "when" | "gender" | "q" | "age">;
+
+const KIND_ICONS: Record<ProfileKind, React.ComponentType<{ className?: string }>> = {
+  escort: Heart,
+  pornostar: Clapperboard,
+  creator: Camera,
+  videochat: Video,
+};
 
 const CAT_ICONS: Record<Exclude<CategoryKey, "">, React.ComponentType<{ className?: string }>> = {
   erotik: Sparkles,
@@ -54,7 +62,7 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
   const blocked = useStore((s) => s.blocked);
   const recent = useStore((s) => s.recentlyViewed);
   const [step, setStep] = useState<SearchStep>(initialStep);
-  const [draft, setDraft] = useState<Draft>({ country: f.country, city: f.city, category: f.category, when: f.when, gender: f.gender, q: f.q, age: f.age });
+  const [draft, setDraft] = useState<Draft>({ country: f.country, city: f.city, kind: f.kind, category: f.category, when: f.when, gender: f.gender, q: f.q, age: f.age });
   const [placeQ, setPlaceQ] = useState("");
   const [active, setActive] = useState(0);
   const placeInput = useRef<HTMLInputElement>(null);
@@ -67,6 +75,7 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
   const merged: HomeFilters = { ...f, ...draft };
   const total = all.filter((p) => matches(p, merged, undefined, { recent })).length;
   const agencyTotal = AGENCIES.filter((a) => (!draft.city || a.city === draft.city) && (!draft.country || COUNTRIES.find((c) => c.name === draft.country)?.cities.includes(a.city))).length;
+  const kindCount = (k: "" | ProfileKind) => all.filter((p) => matches(p, { ...merged, kind: k }, undefined, { recent })).length;
   const catCount = (c: CategoryKey) => all.filter((p) => matches(p, { ...merged, category: c }, undefined, { recent })).length;
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -81,7 +90,7 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
   const whoLabel = [draft.gender ? t(draft.gender === "frau" ? "s_women" : draft.gender === "mann" ? "s_men" : "s_diverse") : "", draft.age[0] > BOUNDS.age[0] || draft.age[1] < BOUNDS.age[1] ? `${draft.age[0]}–${draft.age[1]}` : "", draft.q ? `„${draft.q}“` : ""].filter(Boolean).join(" · ") || t("s_anyone");
   const summaries: Record<SearchStep, string> = {
     wo: draft.city ? `${draft.city}, ${draft.country}` : draft.country || t("s_anywhere"),
-    was: draft.category ? t(`c_${draft.category}` as I18nKey) : t("s_all_cat"),
+    was: [draft.kind ? t(`kp_${draft.kind}` as I18nKey) : "", draft.category ? t(`c_${draft.category}` as I18nKey) : ""].filter(Boolean).join(" · ") || t("s_all_cat"),
     wann: whenLabel(draft.when),
     wer: whoLabel,
   };
@@ -95,7 +104,7 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
   };
 
   const clearAll = () => {
-    setDraft({ country: "", city: "", category: "", when: "", gender: "", q: "", age: BOUNDS.age });
+    setDraft({ country: "", city: "", kind: "", category: "", when: "", gender: "", q: "", age: BOUNDS.age });
     setPlaceQ("");
     setStep("wo");
   };
@@ -214,6 +223,33 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
               )}
 
               {s === "was" && (
+                <div className="space-y-5">
+                <div>
+                  <span className="label">{t("s_type")}</span>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {(["", ...PROFILE_KINDS] as ("" | ProfileKind)[]).map((k) => {
+                      const Icon = k ? KIND_ICONS[k] : Search;
+                      const on = draft.kind === k;
+                      return (
+                        <button
+                          key={k || "all"}
+                          onClick={() => set({ kind: k })}
+                          aria-pressed={on}
+                          className={cn("flex flex-col items-start gap-2 rounded-2xl border p-3 text-left transition", on ? "border-magenta bg-magenta/5" : "border-line hover:border-magenta/50", !k && "col-span-2 flex-row items-center sm:col-span-1 sm:flex-col sm:items-start")}
+                        >
+                          <span className={cn("grid h-9 w-9 place-items-center rounded-xl", on ? "bg-magenta text-white" : k === "pornostar" ? "bg-champagne/15 text-gold" : "bg-base-2 text-magenta")}><Icon className="h-4.5 w-4.5" /></span>
+                          <span className="min-w-0">
+                            <b className="block text-sm leading-tight">{k ? t(`kp_${k}` as I18nKey) : t("k_all")}</b>
+                            <span className="block text-[11px] leading-snug text-muted">{k ? t(`kd_${k}` as I18nKey) : t("s_profiles_n", { n: kindCount("") })}</span>
+                          </span>
+                          {k && <span className="text-[11px] font-semibold text-muted">{t("s_profiles_n", { n: kindCount(k) })}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                <span className="label">{t("s_rubric")}</span>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <CatButton active={!draft.category} onClick={() => { set({ category: "" }); setStep("wann"); }} icon={Search} title={t("s_all_cat")} desc="" count={all.filter((p) => matches(p, { ...merged, category: "" }, undefined, { recent })).length} />
                   {CATEGORY_KEYS.map((c) => (
@@ -227,6 +263,8 @@ export function SearchSheet({ depth, step: initialStep = "wo" }: { depth: number
                       count={c === "agenturen" ? agencyTotal : catCount(c)}
                     />
                   ))}
+                </div>
+                </div>
                 </div>
               )}
 

@@ -11,7 +11,7 @@ import { activeTourOf, agencyOf, duoPartnerOf, nextTourOf, tourLabel } from "@/l
 import { useStore } from "@/lib/store";
 import { useUI, type ProfileTab } from "@/lib/ui";
 import { cn, eur } from "@/lib/utils";
-import type { Profile } from "@/lib/types";
+import type { Profile, ProfileKind } from "@/lib/types";
 import { Sheet } from "../sheet/Sheet";
 import { ProfileVisual } from "../ProfileVisual";
 import { BookingForm } from "../BookingForm";
@@ -35,6 +35,8 @@ const TAB_LABELS: Record<ProfileTab, string> = {
 };
 
 /** Welche Services bietet das Profil an? Daraus ergeben sich Tabs & Buttons. */
+const KIND_LABEL: Record<ProfileKind, string> = { escort: "Escort", pornostar: "★ Pornostar", creator: "Kreator:in", videochat: "Videochat" };
+
 function servicesOf(profile: Profile) {
   return {
     escort: profile.prices.some((x) => x.eur > 0),
@@ -208,6 +210,14 @@ function About({ profile, onService, subscribed }: { profile: Profile; onService
   ];
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap gap-1.5" aria-label="Profiltyp">
+        {profile.kinds.map((k) => (
+          <span key={k} className={k === "pornostar" ? "chip !border-champagne/50 !bg-champagne/15 font-semibold text-gold" : "chip font-semibold"}>
+            {KIND_LABEL[k]}
+          </span>
+        ))}
+        {profile.kinds.includes("pornostar") && <span className="self-center text-[11px] text-muted">Darsteller-Nachweis geprüft (Demo)</span>}
+      </div>
       <ServiceOverview profile={profile} onService={onService} subscribed={subscribed} />
       <p className="font-serif text-xl italic">„{profile.headline}“</p>
       <p className="text-sm leading-relaxed text-ink/80">{profile.about}</p>

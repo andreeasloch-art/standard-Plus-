@@ -181,7 +181,7 @@ export function tourLabel(t: Tour) {
 /* ───────────── Duo ───────────── */
 const DUOS: [string, string][] = [
   ["p1", "p13"],
-  ["p2", "p11"],
+  ["p4", "p12"],
 ];
 export const duoPartnerOf = (id: string) => {
   const d = DUOS.find(([a, b]) => a === id || b === id);

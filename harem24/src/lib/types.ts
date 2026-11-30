@@ -2,6 +2,10 @@ export type Gender = "frau" | "mann" | "divers";
 
 export type OfferType = "erotik" | "begleitung" | "travel" | "sugar";
 
+/** Profiltyp – ein Profil kann mehrere haben */
+export type ProfileKind = "escort" | "pornostar" | "creator" | "videochat";
+export const PROFILE_KINDS: ProfileKind[] = ["escort", "pornostar", "creator", "videochat"];
+
 export type LiveStatus = "live" | "online" | "available_today" | "traveling" | "offline";
 
 export type PriceUnit =
@@ -46,6 +50,8 @@ export interface Profile {
   headline: string;
   about: string;
   offers: OfferType[];
+  /** Escort, Pornostar (mit Nachweis), Kreator:in (Abo/Content), Videochat */
+  kinds: ProfileKind[];
   prices: PriceItem[];
   looks: {
     heightCm: number;

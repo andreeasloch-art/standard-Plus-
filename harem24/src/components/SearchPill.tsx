@@ -12,7 +12,7 @@ function useSummary() {
   const { t } = useT();
   const f = useStore((s) => s.homeFilters);
   const where = f.city || f.country || t("s_anywhere");
-  const what = f.category ? t(`c_${f.category}` as I18nKey) : t("s_all_cat");
+  const what = [f.kind ? t(`kp_${f.kind}` as I18nKey) : "", f.category ? t(`c_${f.category}` as I18nKey) : ""].filter(Boolean).join(" · ") || t("s_all_cat");
   const when = !f.when
     ? t("s_anytime")
     : f.when === "today"
@@ -57,7 +57,7 @@ export function SearchPill({ variant }: { variant: "desktop" | "mobile" }) {
     <div className="hidden w-full max-w-2xl items-center rounded-full border border-line bg-white p-1 shadow-[0_6px_20px_-10px_rgb(43_43_43_/_0.35)] md:flex" role="search">
       {seg("wo", t("s_where"), where, !!(f.city || f.country))}
       <span className="h-7 w-px bg-line" />
-      {seg("was", t("s_what"), what, !!f.category)}
+      {seg("was", t("s_what"), what, !!(f.kind || f.category))}
       <span className="h-7 w-px bg-line" />
       {seg("wann", t("s_when"), when, !!f.when)}
       <span className="h-7 w-px bg-line" />

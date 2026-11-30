@@ -3,7 +3,7 @@
  * Trefferzahlen je Option werden „facettiert“ berechnet: mit allen aktiven Filtern
  * außer der eigenen Gruppe – so sieht man, wie viele Profile eine Auswahl ergibt.
  */
-import type { Profile } from "./types";
+import type { Profile, ProfileKind } from "./types";
 import { productsOf } from "./shop";
 import { minPrice } from "./utils";
 import { activeTourOf, duoPartnerOf } from "./extras";
@@ -27,6 +27,8 @@ export type WhenKey = string;
 export interface HomeFilters {
   country: string; // "" = alle
   city: string; // "" = alle Städte im Land
+  /** Profiltyp: Escort, Pornostar, Kreator:in, Videochat */
+  kind: "" | ProfileKind;
   category: CategoryKey;
   gender: "" | "frau" | "mann" | "divers";
   when: WhenKey;
@@ -48,6 +50,7 @@ export const BOUNDS = { age: [18, 60] as [number, number], price: [0, 1000] as [
 export const DEFAULT_HOME_FILTERS: HomeFilters = {
   country: "",
   city: "",
+  kind: "",
   category: "",
   gender: "",
   when: "",
@@ -189,7 +192,8 @@ export function matches(p: Profile, f: HomeFilters, except?: GroupKey, ctx?: Mat
 }
 
 /** Rubrik, Geschlecht, Zeitpunkt und Stichwort aus der Suche */
-export function searchMatch(p: Profile, f: Pick<HomeFilters, "category" | "gender" | "when" | "q">) {
+export function searchMatch(p: Profile, f: Pick<HomeFilters, "kind" | "category" | "gender" | "when" | "q">) {
+  if (f.kind && !p.kinds.includes(f.kind)) return false;
   if (f.category && f.category !== "agenturen") {
     if (f.category === "live" ? p.status !== "live" : f.category === "shop" ? productsOf(p.id).length === 0 : !p.offers.includes(f.category)) return false;
   }
@@ -231,7 +235,7 @@ export function whenOffsets(when: WhenKey): number[] {
 
 /** Anzahl aktiver Suchangaben (Wo/Was/Wann/Wen) */
 export function activeSearchCount(f: HomeFilters) {
-  return [f.country || f.city, f.category, f.when, f.gender || f.q].filter(Boolean).length;
+  return [f.country || f.city, f.kind || f.category, f.when, f.gender || f.q].filter(Boolean).length;
 }
 
 /** Optionen einer Gruppe mit Trefferzahl (facettiert) */

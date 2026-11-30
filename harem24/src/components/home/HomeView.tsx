@@ -8,12 +8,14 @@ import { activeFilterCount, activeSearchCount, COUNTRIES, matches, QUICK_KEYS, t
 import { useT, type I18nKey } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
+import { PROFILE_KINDS, type ProfileKind } from "@/lib/types";
 import { cn, rank } from "@/lib/utils";
 import { ProfileTile } from "../ProfileTile";
 import { SearchPill } from "../SearchPill";
 import { StoryBar } from "../stories/StoryBar";
 
 const PAGE = 12;
+const TABS: ("" | ProfileKind | "agencies")[] = ["", ...PROFILE_KINDS, "agencies"];
 
 export function HomeView() {
   const { t } = useT();
@@ -80,12 +82,25 @@ export function HomeView() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-        <div className="flex rounded-full bg-base-2 p-1 text-sm font-semibold">
-          {(["profiles", "agencies"] as const).map((k) => (
-            <button key={k} onClick={() => setView(k)} className={cn("rounded-full px-3.5 py-1 transition", view === k ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink")}>
-              {k === "profiles" ? t("profilesTab") : t("agencies")}
-            </button>
-          ))}
+        <div className="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:w-auto sm:px-0">
+          <div className="flex w-max rounded-full bg-base-2 p-1 text-sm font-semibold" role="tablist" aria-label={t("s_type")}>
+            {TABS.map((k) => {
+              const on = k === "agencies" ? view === "agencies" : view === "profiles" && f.kind === k;
+              return (
+                <button
+                  key={k || "all"}
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => (k === "agencies" ? setView("agencies") : set({ kind: k, category: f.category === "agenturen" ? "" : f.category }))}
+                  className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 transition", on ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink")}
+                >
+                  {k === "pornostar" && <span className="h-1.5 w-1.5 rounded-full bg-champagne" />}
+                  {k === "videochat" && <span className="h-1.5 w-1.5 rounded-full bg-online" />}
+                  {k === "agencies" ? t("agencies") : k ? t(`kp_${k}` as I18nKey) : t("k_all")}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <span className="mr-auto">
           {view === "profiles" ? t("profiles", { n: results.length }) : `${agencies.length}`}

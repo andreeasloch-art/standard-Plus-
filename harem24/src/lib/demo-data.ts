@@ -4,7 +4,7 @@
  * In Produktion stammen Profile ausschließlich aus KYC-verifizierten Accounts (Supabase `profiles`).
  * Es gibt keine Bots oder automatisierten Antworten im Namen von Personen.
  */
-import type { LiveStatus, OfferType, PriceItem, Profile, Review } from "./types";
+import type { LiveStatus, OfferType, PriceItem, Profile, ProfileKind, Review } from "./types";
 
 interface Seed {
   name: string;
@@ -41,11 +41,11 @@ const seeds: Seed[] = [
   { name: "Kim", age: 28, gender: "divers", city: "Leipzig", region: "Sachsen", lat: 51.34, lng: 12.37, offers: ["erotik", "begleitung"], status: "online", langs: ["Deutsch", "Englisch"], headline: "Queer, kreativ, aufmerksam", hue: 200, hourly: 190, chat: { mode: "free" }, figure: "schlank", hair: "türkis", eyes: "braun", height: 170 },
   { name: "Giulia", age: 25, gender: "frau", city: "Stuttgart", region: "BW", lat: 48.775, lng: 9.18, offers: ["erotik", "travel"], status: "live", langs: ["Deutsch", "Italienisch"], headline: "Dolce Vita, auch im Schwabenland", hue: 0, hourly: 260, chat: { mode: "per_message", tokens: 3 }, figure: "kurvig", hair: "schwarz", eyes: "braun", height: 165 },
   { name: "Marlene", age: 38, gender: "frau", city: "München", region: "Bayern", lat: 48.15, lng: 11.56, offers: ["sugar", "begleitung"], status: "available_today", langs: ["Deutsch", "Englisch"], headline: "Sugarmommy sucht charmanten Begleiter", hue: 45, vip: true, hourly: 350, chat: { mode: "per_minute", tokens: 6 }, figure: "sportlich", hair: "blond", eyes: "grün", height: 171 },
-  { name: "Lara", age: 22, gender: "frau", city: "Hamburg", region: "Hamburg", lat: 53.56, lng: 10.0, offers: ["erotik"], status: "live", langs: ["Deutsch", "Polnisch"], headline: "Neu in Hamburg – sag hallo!", hue: 320, hourly: 160, chat: { mode: "free" }, figure: "zierlich", hair: "blond", eyes: "blau", height: 158 },
+  { name: "Lara", age: 22, gender: "frau", city: "Hamburg", region: "Hamburg", lat: 53.56, lng: 10.0, offers: [], status: "live", langs: ["Deutsch", "Polnisch"], headline: "Neu auf der Cam – sag hallo!", hue: 320, hourly: 0, chat: { mode: "free" }, figure: "zierlich", hair: "blond", eyes: "blau", height: 158 },
   { name: "Elias", age: 33, gender: "mann", city: "Köln", region: "NRW", lat: 50.94, lng: 6.95, offers: ["sugar", "begleitung"], status: "offline", langs: ["Deutsch", "Englisch"], headline: "Diskreter Begleiter für besondere Anlässe", hue: 220, hourly: 280, chat: { mode: "per_message", tokens: 2 }, figure: "athletisch", hair: "braun", eyes: "braun", height: 183 },
   { name: "Nadia", age: 30, gender: "frau", city: "Berlin", region: "Berlin", lat: 52.53, lng: 13.38, offers: ["erotik", "begleitung", "travel"], status: "available_today", langs: ["Deutsch", "Russisch", "Englisch"], headline: "Heute Abend frei – Berlin Mitte", hue: 340, top: true, hourly: 280, chat: { mode: "per_message", tokens: 3 }, figure: "schlank", hair: "schwarz", eyes: "grün", height: 174 },
   { name: "Chloé", age: 27, gender: "frau", city: "Frankfurt", region: "Hessen", lat: 50.12, lng: 8.66, offers: ["travel", "erotik"], status: "traveling", travel: "Paris", langs: ["Französisch", "Deutsch", "Englisch"], headline: "Bientôt à Paris – Termine ab Freitag", hue: 300, hourly: 320, chat: { mode: "free" }, figure: "schlank", hair: "brünett", eyes: "braun", height: 169 },
-  { name: "Jasmin", age: 29, gender: "frau", city: "Düsseldorf", region: "NRW", lat: 51.22, lng: 6.78, offers: ["erotik"], status: "live", langs: ["Deutsch", "Englisch"], headline: "Gute Gespräche, noch bessere Abende", hue: 275, hourly: 210, chat: { mode: "per_minute", tokens: 5 }, figure: "kurvig", hair: "brünett", eyes: "braun", height: 166 },
+  { name: "Jasmin", age: 29, gender: "frau", city: "Düsseldorf", region: "NRW", lat: 51.22, lng: 6.78, offers: [], status: "live", langs: ["Deutsch", "Englisch"], headline: "Preisgekrönte Darstellerin – exklusiv im Videochat & Abo", hue: 275, hourly: 0, chat: { mode: "per_minute", tokens: 5 }, figure: "kurvig", hair: "brünett", eyes: "braun", height: 166 },
   { name: "Viktor", age: 36, gender: "mann", city: "Hamburg", region: "Hamburg", lat: 53.54, lng: 9.98, offers: ["sugar"], status: "online", langs: ["Deutsch", "Englisch", "Russisch"], headline: "Sugardaddy – Großzügig, respektvoll, ehrlich", hue: 230, hourly: 0, chat: { mode: "free" }, figure: "normal", hair: "grau meliert", eyes: "blau", height: 181 },
 ];
 
@@ -93,6 +93,21 @@ function slugify(s: string) {
     .replace(/[^a-z0-9]+/g, "-");
 }
 
+/** Pornostar-Status braucht in Produktion einen Nachweis (Studio/Produktion, 2257-Records o. Ä.) */
+const PORNOSTARS = ["Giulia", "Jasmin", "Noah"];
+/** Kreator:innen = verkaufen Abo-Inhalte und Shop-Artikel */
+const CREATORS = ["Valentina", "Mila", "Sofia", "Kim", "Giulia", "Lara", "Chloé", "Jasmin", "Noah"];
+/** reine Escort-/Begleit-Profile ohne Cam */
+const NO_CAM = ["Leonie", "Isabelle", "Marlene", "Elias", "Viktor"];
+function kindsOf(s: Seed): ProfileKind[] {
+  const k: ProfileKind[] = [];
+  if (s.offers.some((o) => o === "erotik" || o === "begleitung" || o === "travel")) k.push("escort");
+  if (PORNOSTARS.includes(s.name)) k.push("pornostar");
+  if (CREATORS.includes(s.name)) k.push("creator");
+  if (!NO_CAM.includes(s.name)) k.push("videochat");
+  return k;
+}
+
 const NEW_IDX = [7, 10, 12];
 const ORIGINS = ["Italien", "Deutschland", "Deutschland", "Rumänien", "Spanien", "Ukraine", "Frankreich", "Deutschland", "Italien", "Österreich", "Polen", "Deutschland", "Ukraine", "Frankreich", "Deutschland", "Deutschland"];
 
@@ -112,6 +127,7 @@ export const DEMO_PROFILES: Profile[] = seeds.map((s, i) => ({
     `${s.headline}. Ich nehme mir Zeit für dich und lege Wert auf Respekt, Diskretion und klare Absprachen. ` +
     `Anfragen bitte immer über die Plattform – so sind wir beide geschützt.`,
   offers: s.offers,
+  kinds: kindsOf(s),
   prices: prices(s),
   looks: { heightCm: s.height, figure: s.figure, hair: s.hair, eyes: s.eyes },
   likes: ["Gute Gespräche", "Dinner", "Rollenspiel", "Massagen", "Reisen"].slice(0, 3 + (i % 3)),

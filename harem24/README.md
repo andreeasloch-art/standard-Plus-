@@ -50,6 +50,7 @@ Code: `src/lib/ui.ts` (Pop-up-Stack mit History), `src/components/sheet/Sheet.ts
 ### Suche im Airbnb-Stil
 - Suchleiste oben (Desktop mit vier Feldern, mobil als eine Pille): **Wo? · Was suchst du? · Wann? · Wen?**. Jedes Feld öffnet die Suche direkt beim passenden Schritt.
 - **Wo?**: Autovervollständigung für Städte und Länder, auch mit englischen oder anderen Namen (Munich, Vienna, Zurich …), Umlaute egal, Pfeiltasten und Enter, Trefferzahl je Ort.
+- **Profiltyp**: Escort, Pornostar (nur mit Darsteller-Nachweis), Kreator:in (Abo/Content/Shop), Videochat. Ein Profil kann mehrere Typen haben (`Profile.kinds`). Auf der Startseite als Reiter, in der Suche unter „Was suchst du?“, auf jeder Profilkarte und im Profil sichtbar.
 - **Was?**: Rubriken (Escort, Begleitung, Travel, Sugar, Live, Content & Shop, Agenturen & Clubs) mit Trefferzahl.
 - **Wann?**: Jederzeit, Heute, Morgen, Wochenende oder ein Datum, geprüft gegen den Kalender der Anbieter:innen.
 - **Wen?**: Geschlecht, Alter, Name oder Stichwort mit Namensvorschlägen.

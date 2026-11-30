@@ -59,7 +59,7 @@ const templates: { kind: ProductKind; title: string; desc: string; tokens: numbe
   { kind: "fetisch", title: "High Heels, getragen", desc: "Lack-Pumps Gr. 38, viele Abende getragen.", tokens: 900 },
 ];
 
-export const DEMO_PRODUCTS: Product[] = DEMO_PROFILES.filter((p) => p.offers.includes("erotik") || p.offers.includes("sugar")).flatMap((p, i) =>
+export const DEMO_PRODUCTS: Product[] = DEMO_PROFILES.filter((p) => p.kinds.includes("creator")).flatMap((p, i) =>
   [0, 1, 2].map((k) => {
     const t = templates[(i + k * 3) % templates.length];
     const physical = t.kind === "waesche" || t.kind === "fetisch";
