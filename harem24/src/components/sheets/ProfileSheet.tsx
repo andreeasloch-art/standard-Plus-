@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Ban, BadgeCheck, CalendarDays, CheckCircle2, Crown, Flag, Lock, MapPin, MessageCircle, Play, Sparkles, Star, Video } from "lucide-react";
+import { Ban, BadgeCheck, CalendarDays, CheckCircle2, Crown, Flag, Lock, MapPin, MessageCircle, Play, ShoppingBag, Sparkles, Star, Video } from "lucide-react";
 import { getProfile } from "@/lib/demo-data";
 import { dayState } from "@/lib/bookings";
 import { OFFER_LABELS, UNIT_LABELS } from "@/lib/config";
@@ -16,26 +16,39 @@ import { ProfileVisual } from "../ProfileVisual";
 import { BookingForm } from "../BookingForm";
 import { ChatView } from "../ChatView";
 import { ProductCard } from "../ProductCard";
+import { ProductDetail } from "./ProductDetail";
 
-const TABS: { key: ProfileTab; label: string }[] = [
-  { key: "about", label: "Über mich" },
-  { key: "gallery", label: "Galerie" },
-  { key: "prices", label: "Preise" },
-  { key: "booking", label: "Termin buchen" },
-  { key: "chat", label: "Chat" },
-  { key: "shop", label: "Shop" },
-];
+const TAB_LABELS: Record<ProfileTab, string> = {
+  about: "Über mich",
+  gallery: "Galerie",
+  escort: "Escort & Termin",
+  video: "Videochat",
+  chat: "Chat",
+  shop: "Shop",
+};
 
-export function ProfileSheet({ id, tab = "about", depth }: { id: string; tab?: ProfileTab; depth: number }) {
+/** Welche Services bietet das Profil an? Daraus ergeben sich Tabs & Buttons. */
+function servicesOf(profile: Profile) {
+  return {
+    escort: profile.prices.some((x) => x.eur > 0),
+    video: true,
+    chat: true,
+    shop: productsOf(profile.id).length > 0,
+  };
+}
+
+export function ProfileSheet({ id, tab = "about", productId, depth }: { id: string; tab?: ProfileTab; productId?: string; depth: number }) {
   const profile = getProfile(id);
   const replace = useUI((s) => s.replace);
   const open = useUI((s) => s.open);
   const subscribed = useStore((s) => s.subscriptions.some((x) => x.profileId === id && new Date(x.until).getTime() > Date.now()));
   if (!profile) return null;
 
-  const setTab = (t: ProfileTab) => replace({ t: "profile", id, tab: t });
-  const bookable = profile.prices.some((x) => x.eur > 0);
+  const setTab = (t: ProfileTab, pid?: string) => replace({ t: "profile", id, tab: t, productId: pid });
+  const svc = servicesOf(profile);
+  const bookable = svc.escort;
   const isLive = profile.status === "live";
+  const tabs = (Object.keys(TAB_LABELS) as ProfileTab[]).filter((k) => k === "about" || k === "gallery" || svc[k as keyof typeof svc]);
 
   const header = (
     <div>
@@ -56,16 +69,17 @@ export function ProfileSheet({ id, tab = "about", depth }: { id: string; tab?: P
         </div>
       </div>
       <nav className="flex gap-1 overflow-x-auto border-b border-line px-3 py-2 scrollbar-none" role="tablist">
-        {TABS.map((t) => (
+        {tabs.map((k) => (
           <button
-            key={t.key}
+            key={k}
             role="tab"
-            aria-selected={tab === t.key}
-            ref={tab === t.key ? (el) => el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }) : undefined}
-            onClick={() => setTab(t.key)}
-            className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition", tab === t.key ? "bg-ink text-base-2" : "text-muted hover:bg-ink/5 hover:text-ink")}
+            aria-selected={tab === k}
+            ref={tab === k ? (el) => el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }) : undefined}
+            onClick={() => setTab(k)}
+            className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition", tab === k ? "bg-ink text-base-2" : "text-muted hover:bg-ink/5 hover:text-ink")}
           >
-            {t.label}
+            {TAB_LABELS[k]}
+            {k === "video" && isLive && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-magenta align-middle live-pulse" />}
           </button>
         ))}
       </nav>
@@ -75,8 +89,8 @@ export function ProfileSheet({ id, tab = "about", depth }: { id: string; tab?: P
   const footer = (
     <div className="grid grid-cols-4 gap-2">
       <Action icon={MessageCircle} label="Chat starten" onClick={() => setTab("chat")} tone="magenta" />
-      <Action icon={Video} label="Private Show" onClick={() => open({ t: "live", id })} tone="violet" disabled={!isLive} hint={isLive ? undefined : "offline"} />
-      <Action icon={CalendarDays} label="Buchen" onClick={() => setTab("booking")} tone="gold" disabled={!bookable} />
+      <Action icon={Video} label="Videochat" onClick={() => setTab("video")} tone="violet" hint={isLive ? "live" : undefined} />
+      <Action icon={CalendarDays} label="Buchen" onClick={() => setTab("escort")} tone="gold" disabled={!bookable} />
       <Action icon={subscribed ? CheckCircle2 : Sparkles} label={subscribed ? "Abonniert" : "Abo"} onClick={() => !subscribed && open({ t: "subscribe", id })} tone="ghost" />
     </div>
   );
@@ -84,12 +98,12 @@ export function ProfileSheet({ id, tab = "about", depth }: { id: string; tab?: P
   return (
     <Sheet header={header} footer={footer} size="lg" depth={depth} label={`Profil ${profile.displayName}`} bodyClassName={tab === "chat" ? "flex flex-col !overflow-hidden p-0" : "px-5 py-5"}>
       <div key={tab} className={cn("animate-[fadeUp_.2s_ease-out]", tab === "chat" && "flex min-h-[52dvh] flex-1 flex-col")}>
-        {tab === "about" && <About profile={profile} />}
+        {tab === "about" && <About profile={profile} onService={setTab} subscribed={subscribed} />}
         {tab === "gallery" && <Gallery profile={profile} subscribed={subscribed} />}
-        {tab === "prices" && <Prices profile={profile} onBook={() => setTab("booking")} />}
-        {tab === "booking" && <BookingTab profile={profile} />}
+        {tab === "escort" && <EscortTab profile={profile} />}
+        {tab === "video" && <VideoTab profile={profile} />}
         {tab === "chat" && <ChatTab profile={profile} />}
-        {tab === "shop" && <ShopTab profile={profile} />}
+        {tab === "shop" && <ShopTab profile={profile} productId={productId} onSelect={(pid) => setTab("shop", pid)} />}
       </div>
     </Sheet>
   );
@@ -128,7 +142,30 @@ function Action({
   );
 }
 
-function About({ profile }: { profile: Profile }) {
+function ServiceOverview({ profile, onService, subscribed }: { profile: Profile; onService: (t: ProfileTab) => void; subscribed: boolean }) {
+  const open = useUI((s) => s.open);
+  const products = productsOf(profile.id);
+  const minEscort = Math.min(...profile.prices.filter((p) => p.eur > 0).map((p) => p.eur));
+  const cards: { label: string; sub: string; icon: React.ComponentType<{ className?: string }>; onClick: () => void; tone: string; show: boolean }[] = [
+    { label: profile.offers.filter((o) => o !== "sugar").length ? "Escort & Begleitung" : "Sugar-Arrangement", sub: Number.isFinite(minEscort) ? `ab ${eur(minEscort)}` : "", icon: CalendarDays, onClick: () => onService("escort"), tone: "text-gold", show: Number.isFinite(minEscort) },
+    { label: "Videochat", sub: profile.status === "live" ? "Jetzt live" : `${profile.privateShowPerMinute} T/Min`, icon: Video, onClick: () => onService("video"), tone: "text-violet-300", show: true },
+    { label: "Chat", sub: profile.chatPricing.mode === "free" ? "kostenlos" : `${profile.chatPricing.tokens} T/${profile.chatPricing.mode === "per_message" ? "Nachricht" : "Min"}`, icon: MessageCircle, onClick: () => onService("chat"), tone: "text-magenta", show: true },
+    { label: "Shop", sub: `${products.length} Artikel`, icon: ShoppingBag, onClick: () => onService("shop"), tone: "text-emerald-300", show: products.length > 0 },
+    { label: "Abo", sub: subscribed ? "abonniert ✓" : `${eur(profile.subscriptionEur)}/Monat`, icon: Sparkles, onClick: () => !subscribed && open({ t: "subscribe", id: profile.id }), tone: "text-sky-300", show: true },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {cards.filter((c) => c.show).map((c) => (
+        <button key={c.label} onClick={c.onClick} className="flex items-center gap-3 rounded-2xl bg-ink/5 p-3 text-left transition hover:bg-ink/10 active:scale-[.98]">
+          <c.icon className={cn("h-6 w-6 shrink-0", c.tone)} />
+          <span className="min-w-0"><b className="block truncate text-sm">{c.label}</b><span className="text-xs text-muted">{c.sub}</span></span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function About({ profile, onService, subscribed }: { profile: Profile; onService: (t: ProfileTab) => void; subscribed: boolean }) {
   const userReviews = useStore((s) => s.userReviews);
   const blocked = useStore((s) => s.blocked.includes(profile.id));
   const block = useStore((s) => s.block);
@@ -144,6 +181,7 @@ function About({ profile }: { profile: Profile }) {
   ];
   return (
     <div className="space-y-5">
+      <ServiceOverview profile={profile} onService={onService} subscribed={subscribed} />
       <p className="font-serif text-xl italic">„{profile.headline}“</p>
       <p className="text-sm leading-relaxed text-ink/80">{profile.about}</p>
       <div className="flex flex-wrap gap-1.5">
@@ -223,7 +261,7 @@ function Gallery({ profile, subscribed }: { profile: Profile; subscribed: boolea
   );
 }
 
-function Prices({ profile, onBook }: { profile: Profile; onBook: () => void }) {
+function Prices({ profile }: { profile: Profile }) {
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
@@ -255,15 +293,20 @@ function Prices({ profile, onBook }: { profile: Profile; onBook: () => void }) {
           </div>
         ))}
       </div>
-      {profile.prices.some((x) => x.eur > 0) && <button className="btn btn-gold w-full" onClick={onBook}>Termin anfragen</button>}
     </div>
   );
 }
 
-function BookingTab({ profile }: { profile: Profile }) {
+function EscortTab({ profile }: { profile: Profile }) {
   const user = useStore((s) => s.user);
   const [doneId, setDoneId] = useState<string | null>(null);
-  if (!user) return <LoginHint text="Melde dich an, um ein Treffen anzufragen." />;
+  if (!user)
+    return (
+      <div className="space-y-4">
+        <Prices profile={profile} />
+        <LoginHint text="Melde dich an, um ein Treffen anzufragen." />
+      </div>
+    );
   if (doneId)
     return (
       <div className="py-8 text-center">
@@ -294,12 +337,70 @@ function ChatTab({ profile }: { profile: Profile }) {
   );
 }
 
-function ShopTab({ profile }: { profile: Profile }) {
+function ShopTab({ profile, productId, onSelect }: { profile: Profile; productId?: string; onSelect: (pid?: string) => void }) {
   const items = productsOf(profile.id);
+  if (productId && items.some((p) => p.id === productId)) return <ProductDetail id={productId} onBack={() => onSelect(undefined)} />;
   if (!items.length) return <p className="py-10 text-center text-muted">{profile.displayName} hat noch keine Artikel im Shop.</p>;
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {items.map((p) => <ProductCard key={p.id} product={p} hideOwner />)}
+      {items.map((p) => <ProductCard key={p.id} product={p} hideOwner onOpen={() => onSelect(p.id)} />)}
+    </div>
+  );
+}
+
+/** Videochat-Service: Live-Show betreten, Private/Exklusiv anfragen oder 1:1-Videochat (auch wenn nicht live) */
+function VideoTab({ profile }: { profile: Profile }) {
+  const user = useStore((s) => s.user);
+  const requestShow = useStore((s) => s.requestShow);
+  const allRequests = useStore((s) => s.showRequests);
+  const pending = allRequests.filter((r) => r.profileId === profile.id);
+  const open = useUI((s) => s.open);
+  const live = profile.status === "live";
+  const options = [
+    { kind: "private" as const, title: "Private Show", desc: "Nur ihr beide, während sie live ist", perMin: profile.privateShowPerMinute, needsLive: true },
+    { kind: "exklusiv" as const, title: "Exklusiv-Show", desc: "Privat, ohne Spy-Zuschauer, mit Wünschen", perMin: profile.privateShowPerMinute * 2, needsLive: true },
+    { kind: "videochat" as const, title: "1:1-Videochat", desc: "Persönlicher Videocall – auch zu einem Wunschtermin", perMin: profile.privateShowPerMinute, needsLive: false },
+  ];
+  return (
+    <div className="space-y-4">
+      <button
+        onClick={() => open({ t: "live", id: profile.id })}
+        disabled={!live}
+        data-theme="dark"
+        className="relative block w-full overflow-hidden rounded-3xl text-left disabled:cursor-not-allowed"
+      >
+        <ProfileVisual profile={profile} variant={3} animated={live} className="aspect-video w-full" />
+        <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+        <span className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
+          <span>
+            <span className="block font-serif text-2xl">{live ? "Jetzt live" : "Gerade offline"}</span>
+            <span className="text-sm text-white/70">{live ? `${profile.viewers} Zuschauer · Free-Chat mit Trinkgeld` : "Favorisieren, um benachrichtigt zu werden"}</span>
+          </span>
+          {live && <span className="btn btn-violet !py-2"><Video className="h-4 w-4" /> Live-Show betreten</span>}
+        </span>
+        {live && <span className="chip live-pulse absolute left-3 top-3 !border-0 !bg-magenta text-white">● LIVE</span>}
+      </button>
+      <div className="space-y-2">
+        {options.map((o) => {
+          const req = pending.find((r) => r.kind === o.kind);
+          const disabled = (o.needsLive && !live) || !!req;
+          return (
+            <div key={o.kind} className="flex items-center gap-3 rounded-2xl bg-ink/5 p-3">
+              <Video className="h-6 w-6 shrink-0 text-violet-300" />
+              <span className="min-w-0 flex-1">
+                <b className="block text-sm">{o.title}</b>
+                <span className="text-xs text-muted">{req ? "Angefragt – sie entscheidet selbst, abgerechnet wird erst ab Annahme" : o.desc}</span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="block text-sm font-semibold text-gold">{o.perMin} T/Min</span>
+                <button className="mt-1 text-xs font-semibold text-magenta disabled:text-muted" disabled={disabled} onClick={() => (user ? requestShow(profile.id, o.kind) : open({ t: "wallet" }))}>
+                  {req ? "angefragt" : o.needsLive && !live ? "nur live" : "anfragen"}
+                </button>
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { OFFER_LABELS, SUPER_LIKE_TOKENS } from "@/lib/config";
 import { useStore } from "@/lib/store";
 import { applyFilters, CITY_COORDS, cn, distanceKm, eur, minPrice, rank } from "@/lib/utils";
 import { useUI } from "@/lib/ui";
+import { isSponsored } from "@/lib/boost";
 import type { Profile } from "@/lib/types";
 import { ProfileVisual } from "@/components/ProfileVisual";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -35,7 +36,7 @@ export function SwipeDeck({ inSheet = false }: { inSheet?: boolean }) {
     );
     return rank(pool).sort((a, b) => {
       const score = (p: Profile) =>
-        (p.topListing ? 3 : 0) +
+        (isSponsored(p.id) ? 3 : 0) +
         p.offers.filter((o) => favOffers.has(o)).length +
         (home ? Math.max(0, 3 - distanceKm(home, p) / 100) : 0) +
         (p.status === "live" || p.status === "available_today" ? 1.5 : 0);
@@ -194,7 +195,7 @@ function SwipeCard({
       </div>
       <div className="absolute left-3 top-7 flex flex-wrap gap-1.5">
         <StatusBadge profile={profile} />
-        {profile.topListing && <span className="chip !bg-champagne text-black">Highlight</span>}
+        {isSponsored(profile.id) && <span className="chip !bg-black/40 text-[10px] text-white/70">Gesponsert</span>}
       </div>
 
       {intent === "right" && <Stamp className="left-6 top-24 -rotate-12 border-emerald-400 text-emerald-400">Interesse</Stamp>}

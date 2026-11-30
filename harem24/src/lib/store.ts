@@ -14,6 +14,7 @@ import {
   type LocationType,
 } from "./bookings";
 import { getProduct, subscriptionTokens, type ProductKind } from "./shop";
+import { BOOST_PACKAGES, type Boost, type BoostAudience, type BoostKind } from "./boost";
 import type {
   ChatMessage,
   ChatPricing,
@@ -115,7 +116,10 @@ export interface MyProduct {
   at: string;
 }
 
+export type ServiceKey = "erotik" | "begleitung" | "travel" | "sugar" | "videochat" | "chat" | "shop" | "abo";
+
 export interface ProviderSettings {
+  services: Record<ServiceKey, boolean>;
   live: boolean;
   liveMode: "free" | "private" | "exklusiv";
   privatePerMin: number;
@@ -128,7 +132,7 @@ export interface ProviderSettings {
 export interface ShowRequest {
   id: string;
   profileId: string;
-  kind: "private" | "exklusiv";
+  kind: "private" | "exklusiv" | "videochat";
   perMin: number;
   status: "angefragt";
   at: string;
@@ -168,6 +172,9 @@ interface State {
   provider: ProviderSettings;
   myContent: MyContent[];
   myProducts: MyProduct[];
+  myBoosts: Boost[];
+  /** Story-IDs, die angesehen wurden */
+  seenStories: string[];
 
   setAgeVerified: (via: string) => void;
   register: (u: Omit<User, "id" | "premium" | "incognito" | "verification">) => void;
@@ -209,7 +216,9 @@ interface State {
   subscribe: (profileId: string) => SpendResult;
   isSubscribed: (profileId: string) => boolean;
   buyProduct: (productId: string, variantId: string | undefined, extras: string[]) => SpendResult;
-  requestShow: (profileId: string, kind: "private" | "exklusiv") => void;
+  requestShow: (profileId: string, kind: "private" | "exklusiv" | "videochat") => void;
+  buyBoost: (input: { kind: BoostKind; hours: number; city?: string; audience: BoostAudience; startsAt?: string }) => SpendResult;
+  markStorySeen: (storyId: string) => void;
   setProvider: (patch: Partial<ProviderSettings>) => void;
   addContent: (c: Omit<MyContent, "id" | "at" | "status">) => void;
   addMyProduct: (p: Omit<MyProduct, "id" | "at">) => void;
@@ -266,6 +275,7 @@ export const useStore = create<State>()(
       orders: [],
       showRequests: [],
       provider: {
+        services: { erotik: true, begleitung: true, travel: false, sugar: false, videochat: true, chat: true, shop: true, abo: true },
         live: false,
         liveMode: "free",
         privatePerMin: 40,
@@ -276,6 +286,8 @@ export const useStore = create<State>()(
       },
       myContent: [],
       myProducts: [],
+      myBoosts: [],
+      seenStories: [],
 
       setAgeVerified: (via) => set({ ageVerified: true, ageVerifiedVia: via }),
 
@@ -647,10 +659,36 @@ export const useStore = create<State>()(
       requestShow: (profileId, kind) => {
         const p = getProfile(profileId);
         if (!p) return;
-        const perMin = kind === "private" ? p.privateShowPerMinute : p.privateShowPerMinute * 2;
+        const perMin = kind === "exklusiv" ? p.privateShowPerMinute * 2 : p.privateShowPerMinute;
         set((st) => ({ showRequests: [{ id: uid(), profileId, kind, perMin, status: "angefragt", at: now() }, ...st.showRequests] }));
-        get().notify(`${kind === "private" ? "Private" : "Exklusiv"}-Show bei ${p.displayName} angefragt. Abgerechnet wird erst, wenn sie annimmt.`);
+        const label = kind === "private" ? "Private Show" : kind === "exklusiv" ? "Exklusiv-Show" : "1:1-Videochat";
+        get().notify(`${label} bei ${p.displayName} angefragt. Abgerechnet wird erst, wenn sie annimmt.`);
       },
+
+      buyBoost: ({ kind, hours, city, audience, startsAt }) => {
+        const tokens = BOOST_PACKAGES[kind].tokens[hours];
+        const start = startsAt && new Date(startsAt).getTime() > Date.now() ? startsAt : now();
+        const r = get().spend(tokens, "boost", `${BOOST_PACKAGES[kind].title} (${hours} Std.)`);
+        if (r.ok) {
+          const b: Boost = {
+            id: uid(),
+            kind,
+            hours,
+            city,
+            audience,
+            startsAt: start,
+            endsAt: new Date(new Date(start).getTime() + hours * 3.6e6).toISOString(),
+            tokens,
+            createdAt: now(),
+            stats: { views: 0, clicks: 0, chats: 0, revenueTokens: 0 },
+          };
+          set((st) => ({ myBoosts: [b, ...st.myBoosts] }));
+          get().notify(`${BOOST_PACKAGES[kind].title} ${start === b.createdAt ? "läuft ab sofort" : `startet am ${new Date(start).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}`}.`, "/anbieter");
+        }
+        return r;
+      },
+
+      markStorySeen: (storyId) => set((st) => (st.seenStories.includes(storyId) ? {} : { seenStories: [...st.seenStories, storyId].slice(-500) })),
 
       setProvider: (patch) => set((st) => ({ provider: { ...st.provider, ...patch } })),
       addContent: (c) => set((st) => ({ myContent: [{ ...c, id: uid(), at: now(), status: "in_pruefung" }, ...st.myContent] })),
@@ -667,6 +705,11 @@ export const useStore = create<State>()(
     {
       name: "harem24-demo",
       version: 1,
+      // Neue Felder in verschachtelten Objekten (z. B. provider.services) mit Defaults auffüllen
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<State>;
+        return { ...current, ...p, provider: { ...current.provider, ...(p.provider ?? {}), services: { ...current.provider.services, ...(p.provider?.services ?? {}) } } };
+      },
       // Medien-Blob-URLs nicht persistieren (sie sind nach Reload ungültig).
       partialize: (s) => ({
         ...s,

@@ -6,10 +6,10 @@ import { installSheetHistory, useUI } from "@/lib/ui";
 import { useStore } from "@/lib/store";
 import { ProfileSheet } from "./ProfileSheet";
 import { CategorySheet } from "./CategorySheet";
-import { ProductSheet } from "./ProductSheet";
 import { LiveRoomSheet } from "./LiveRoomSheet";
 import { MatchSheet, ReportSheet, SearchSheet, SubscribeSheet, SwipeSheet, WalletSheet } from "./MiscSheets";
 import { DashPanelSheet } from "./DashPanels";
+import { StoryViewer } from "../stories/StoryViewer";
 
 export function SheetHost() {
   const stack = useUI((s) => s.stack);
@@ -45,11 +45,9 @@ export function SheetHost() {
         const k = s.sid;
         switch (s.t) {
           case "profile":
-            return <ProfileSheet key={k} id={s.id} tab={s.tab} depth={i} />;
+            return <ProfileSheet key={k} id={s.id} tab={s.tab} productId={s.productId} depth={i} />;
           case "category":
             return <CategorySheet key={k} category={s.key} depth={i} />;
-          case "product":
-            return <ProductSheet key={k} id={s.id} depth={i} />;
           case "live":
             return <LiveRoomSheet key={k} id={s.id} depth={i} />;
           case "match":
@@ -64,6 +62,8 @@ export function SheetHost() {
             return <SwipeSheet key={k} depth={i} />;
           case "report":
             return <ReportSheet key={k} id={s.id} />;
+          case "story":
+            return <StoryViewer key={k} order={s.order} index={s.index} depth={i} sid={s.sid} />;
           case "dash":
             return <DashPanelSheet key={k} panel={s.panel} depth={i} />;
         }

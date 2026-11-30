@@ -1,23 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Coins, PackageCheck, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Coins, PackageCheck, ShieldCheck } from "lucide-react";
 import { getProfile } from "@/lib/demo-data";
 import { getProduct, PRODUCT_KIND_LABELS } from "@/lib/shop";
 import { useStore } from "@/lib/store";
-import { useUI } from "@/lib/ui";
 import { cn, tokensToEur } from "@/lib/utils";
-import { Sheet } from "../sheet/Sheet";
 import { ProfileVisual } from "../ProfileVisual";
 import { LoginHint } from "./ProfileSheet";
 
-export function ProductSheet({ id, depth }: { id: string; depth: number }) {
+/** Produktdetail – erscheint direkt im Shop-Tab des Anbieter-Profils */
+export function ProductDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const product = getProduct(id);
   const owner = product ? getProfile(product.profileId) : undefined;
   const user = useStore((s) => s.user);
   const buy = useStore((s) => s.buyProduct);
   const owned = useStore((s) => s.orders.some((o) => o.productId === id && !product?.physical));
-  const open = useUI((s) => s.open);
   const [variant, setVariant] = useState(product?.variants[0]?.id);
   const [extras, setExtras] = useState<string[]>([]);
   const [addr, setAddr] = useState({ name: "", street: "", zip: "", city: "" });
@@ -36,7 +34,7 @@ export function ProductSheet({ id, depth }: { id: string; depth: number }) {
     if (r.ok) setDone(true);
   };
 
-  const footer = !user ? null : owned || done ? (
+  const action = !user ? null : owned || done ? (
     <div className="flex items-center justify-center gap-2 py-1 text-sm text-emerald-300">
       <CheckCircle2 className="h-5 w-5" /> {product.physical ? "Bestellt – Versand anonym über Harem24" : "Freigeschaltet"}
     </div>
@@ -47,16 +45,13 @@ export function ProductSheet({ id, depth }: { id: string; depth: number }) {
   );
 
   return (
-    <Sheet depth={depth} size="md" title={product.title} footer={footer}>
-      <div className="space-y-4">
+    <div className="space-y-4">
+        <button onClick={onBack} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" /> Alle Artikel von {owner.displayName}</button>
+        <h3 className="font-serif text-2xl">{product.title}</h3>
         <div data-theme="dark" className="relative overflow-hidden rounded-3xl">
           <ProfileVisual profile={owner} variant={product.variant} blurred={!product.physical && !owned && !done} className="aspect-[4/3] w-full" watermark={wm} />
           <span className="chip absolute left-3 top-3 !bg-black/50 text-white">{PRODUCT_KIND_LABELS[product.kind]}{product.count ? ` · ${product.count} ${product.kind === "video" ? "Min" : "Bilder"}` : ""}</span>
         </div>
-        <button className="flex items-center gap-3" onClick={() => open({ t: "profile", id: owner.id, tab: "shop" })}>
-          <ProfileVisual profile={owner} className="h-10 w-10 rounded-full" />
-          <span className="text-left"><b>{owner.displayName}</b><span className="block text-xs text-muted">Zum Profil →</span></span>
-        </button>
         <p className="text-sm text-ink/80">{product.description}</p>
 
         {product.variants.length > 0 && (
@@ -109,7 +104,7 @@ export function ProductSheet({ id, depth }: { id: string; depth: number }) {
         )}
         {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
         {!user && <LoginHint text="Melde dich an, um zu kaufen." />}
-      </div>
-    </Sheet>
+        {action && <div className="sticky bottom-0 -mx-1 bg-gradient-to-t from-base-2 via-base-2 to-transparent px-1 pb-1 pt-4">{action}</div>}
+    </div>
   );
 }

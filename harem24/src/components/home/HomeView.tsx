@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import { useUI, type SheetSpec } from "@/lib/ui";
 import { cn, rank } from "@/lib/utils";
 import { ProfileTile } from "../ProfileTile";
+import { StoryBar } from "../stories/StoryBar";
 
 const TILES: { spec: SheetSpec; label: string; icon: React.ComponentType<{ className?: string }>; bg: string; count: () => string; wide?: boolean; light?: boolean }[] = [
   {
@@ -31,9 +32,12 @@ export function HomeView() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
+      <div className="pt-3">
+        <StoryBar />
+      </div>
       <button
         onClick={() => open({ t: "search" })}
-        className="glass mx-auto mt-2 flex w-full max-w-2xl items-center gap-3 rounded-full px-5 py-3.5 text-left text-muted transition hover:scale-[1.01] sm:mt-6"
+        className="glass mx-auto flex w-full max-w-2xl items-center gap-3 rounded-full px-5 py-3.5 text-left text-muted transition hover:scale-[1.01]"
         aria-label="Suche öffnen"
       >
         <Search className="h-5 w-5 text-magenta" />
@@ -45,12 +49,11 @@ export function HomeView() {
           <button
             key={t.label}
             onClick={() => open(t.spec)}
-            data-theme="dark"
             className={cn(
-              "group relative flex h-28 flex-col justify-end overflow-hidden rounded-3xl bg-gradient-to-br p-4 text-left text-white shadow-lg transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_40px_-16px_var(--color-magenta)] sm:h-40 lg:h-44",
+              "group relative flex h-28 flex-col justify-end overflow-hidden rounded-3xl bg-gradient-to-br p-4 text-left shadow-lg transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_40px_-16px_var(--color-magenta)] sm:h-40 lg:h-44",
               t.bg,
               t.wide && "col-span-2 lg:col-span-1",
-              t.light && "text-[#2a1606]",
+              t.light ? "text-[#2a1606]" : "text-white",
             )}
           >
             <t.icon className="absolute right-3 top-3 h-16 w-16 opacity-20 transition-transform duration-300 group-hover:scale-110 sm:h-20 sm:w-20" />

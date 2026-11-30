@@ -59,8 +59,10 @@ body {
   color: var(--color-ink);
 }
 
-[data-theme="dark"] {
-  color: var(--color-ink);
+@layer base {
+  [data-theme="dark"] {
+    color: var(--color-ink);
+  }
 }
 
 body {

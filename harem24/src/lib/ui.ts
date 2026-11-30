@@ -3,21 +3,21 @@
 import { create } from "zustand";
 
 export type CategoryKey = "live" | "escort" | "sugar" | "shop";
-export type ProfileTab = "about" | "gallery" | "prices" | "booking" | "chat" | "shop";
-export type DashPanel = "termine" | "chats" | "upload" | "shop" | "einnahmen" | "live";
+export type ProfileTab = "about" | "gallery" | "escort" | "video" | "chat" | "shop";
+export type DashPanel = "termine" | "chats" | "upload" | "shop" | "einnahmen" | "live" | "boost" | "profil";
 
 export type SheetSpec =
   | { t: "category"; key: CategoryKey }
-  | { t: "profile"; id: string; tab?: ProfileTab }
+  | { t: "profile"; id: string; tab?: ProfileTab; productId?: string }
   | { t: "swipe" }
   | { t: "wallet" }
   | { t: "search" }
-  | { t: "product"; id: string }
   | { t: "live"; id: string }
   | { t: "match"; id: string }
   | { t: "report"; id: string }
   | { t: "subscribe"; id: string }
-  | { t: "dash"; panel: DashPanel };
+  | { t: "dash"; panel: DashPanel }
+  | { t: "story"; order: string[]; index: number };
 
 interface UIState {
   stack: (SheetSpec & { sid: number })[];

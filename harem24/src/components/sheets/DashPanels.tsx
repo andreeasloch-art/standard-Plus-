@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Coins, ImagePlus, Radio, ShieldCheck, Trash2, Upload, Users } from "lucide-react";
-import { COMMISSION } from "@/lib/config";
+import { BarChart3, CalendarClock, CheckCircle2, Coins, ImagePlus, MapPin, Radio, Rocket, ShieldCheck, Star, Trash2, Upload, Users } from "lucide-react";
+import { CITIES, COMMISSION } from "@/lib/config";
+import { AUDIENCE_LABELS, BOOST_DURATIONS, BOOST_PACKAGES, isActiveBoost, type BoostAudience, type BoostKind } from "@/lib/boost";
+import type { ServiceKey } from "@/lib/store";
 import { PRODUCT_KIND_LABELS, type ProductKind } from "@/lib/shop";
 import { useStore } from "@/lib/store";
 import type { DashPanel } from "@/lib/ui";
@@ -19,6 +21,8 @@ const TITLES: Record<DashPanel, string> = {
   upload: "Inhalte hochladen",
   shop: "Mein Shop",
   einnahmen: "Einnahmen",
+  boost: "Boost",
+  profil: "Mein Profil",
 };
 
 export function DashPanelSheet({ panel, depth }: { panel: DashPanel; depth: number }) {
@@ -30,6 +34,8 @@ export function DashPanelSheet({ panel, depth }: { panel: DashPanel; depth: numb
       {panel === "upload" && <Verified><UploadPanel /></Verified>}
       {panel === "shop" && <Verified><ShopPanel /></Verified>}
       {panel === "einnahmen" && <EarningsPanel />}
+      {panel === "boost" && <Verified><BoostPanel /></Verified>}
+      {panel === "profil" && <ServicesPanel />}
     </Sheet>
   );
 }
@@ -319,5 +325,162 @@ function NumberField({ label, value, min, max, onChange, hint }: { label: string
       <input type="number" className="input" value={value} min={min} max={max} onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || min)))} />
       {hint && <span className="mt-1 block text-[11px] text-muted">{hint}</span>}
     </label>
+  );
+}
+
+/* ───────────── Boost ───────────── */
+const BOOST_ICONS: Record<BoostKind, React.ComponentType<{ className?: string }>> = { story_highlight: Star, profile_boost: Rocket, city_top: MapPin };
+
+function BoostPanel() {
+  const user = useStore((s) => s.user);
+  const balance = useStore((s) => s.balance);
+  const buyBoost = useStore((s) => s.buyBoost);
+  const boosts = useStore((s) => s.myBoosts);
+  const [kind, setKind] = useState<BoostKind>("story_highlight");
+  const [hours, setHours] = useState<number>(24);
+  const [city, setCity] = useState(user?.city ?? "Berlin");
+  const [audience, setAudience] = useState<BoostAudience>("alle");
+  const [planned, setPlanned] = useState(false);
+  const [startAt, setStartAt] = useState("");
+  const [done, setDone] = useState(false);
+  const tokens = BOOST_PACKAGES[kind].tokens[hours];
+  const plannedInvalid = planned && (!startAt || new Date(startAt).getTime() <= Date.now());
+
+  const buy = () => {
+    if (plannedInvalid) return;
+    const r = buyBoost({ kind, hours, city: kind === "story_highlight" ? undefined : city, audience, startsAt: planned ? new Date(startAt).toISOString() : undefined });
+    if (r.ok) setDone(true);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-2">
+        {(Object.keys(BOOST_PACKAGES) as BoostKind[]).map((k) => {
+          const Icon = BOOST_ICONS[k];
+          return (
+            <button key={k} onClick={() => { setKind(k); setDone(false); }} className={cn("flex items-center gap-4 rounded-3xl border p-4 text-left transition", kind === k ? "border-gold bg-gold/10" : "border-line hover:border-ink/20")}>
+              <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl", kind === k ? "bg-champagne text-black" : "bg-ink/5 text-gold")}><Icon className="h-6 w-6" /></span>
+              <span className="min-w-0 flex-1">
+                <b className="block">{BOOST_PACKAGES[k].title}</b>
+                <span className="text-xs text-muted">{BOOST_PACKAGES[k].desc}</span>
+              </span>
+              <span className="shrink-0 text-sm text-gold">ab {BOOST_PACKAGES[k].tokens[24]} T</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div>
+        <span className="label">Laufzeit</span>
+        <div className="grid grid-cols-3 gap-2">
+          {BOOST_DURATIONS.map((d) => (
+            <button key={d.hours} onClick={() => setHours(d.hours)} className={cn("rounded-2xl border p-3 text-center", hours === d.hours ? "border-magenta bg-magenta/10" : "border-line")}>
+              <div className="font-semibold">{d.label}</div>
+              <div className="text-xs text-gold">{BOOST_PACKAGES[kind].tokens[d.hours]} T</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {kind !== "story_highlight" && (
+          <label className="block">
+            <span className="label">Stadt / Region</span>
+            <select className="input" value={city} onChange={(e) => setCity(e.target.value)}>
+              {CITIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+        )}
+        <label className="block">
+          <span className="label">Zielgruppe</span>
+          <select className="input" value={audience} onChange={(e) => setAudience(e.target.value as BoostAudience)}>
+            {(Object.keys(AUDIENCE_LABELS) as BoostAudience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABELS[a]}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <div>
+        <span className="label">Start</span>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => setPlanned(false)} className={cn("rounded-2xl border p-3 text-sm font-semibold", !planned ? "border-violet bg-violet/15" : "border-line")}>Sofort</button>
+          <button onClick={() => setPlanned(true)} className={cn("flex items-center justify-center gap-1.5 rounded-2xl border p-3 text-sm font-semibold", planned ? "border-violet bg-violet/15" : "border-line")}><CalendarClock className="h-4 w-4" /> Geplant</button>
+        </div>
+        {planned && <input type="datetime-local" className="input mt-2" value={startAt} onChange={(e) => setStartAt(e.target.value)} aria-label="Startzeitpunkt" />}
+        {planned && plannedInvalid && startAt && <p className="mt-1 text-xs text-red-300">Der Start muss in der Zukunft liegen.</p>}
+      </div>
+
+      <button className="btn btn-gold w-full !py-3" onClick={buy} disabled={plannedInvalid}>
+        <Coins className="h-4 w-4" /> {BOOST_PACKAGES[kind].title} für {tokens} Tokens buchen
+      </button>
+      <p className="-mt-3 text-center text-[11px] text-muted">Guthaben: {balance} Tokens · gesponserte Profile werden dezent als „Gesponsert“ bzw. „Empfohlen“ gekennzeichnet</p>
+      {done && <p className="flex items-center justify-center gap-1.5 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Gebucht!</p>}
+
+      {boosts.length > 0 && (
+        <div className="space-y-3 border-t border-line pt-5">
+          <h3 className="flex items-center gap-2 font-serif text-xl"><BarChart3 className="h-5 w-5 text-gold" /> Deine Boosts</h3>
+          {boosts.map((b) => {
+            const active = isActiveBoost(b);
+            const upcoming = new Date(b.startsAt).getTime() > Date.now();
+            return (
+              <div key={b.id} className="rounded-3xl bg-ink/5 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <b>{BOOST_PACKAGES[b.kind].title}{b.city ? ` · ${b.city}` : ""}</b>
+                  <span className={cn("chip", active ? "text-emerald-300" : upcoming ? "text-violet-200" : "text-muted")}>
+                    {active ? `läuft bis ${new Date(b.endsAt).toLocaleString("de-DE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : upcoming ? `startet ${new Date(b.startsAt).toLocaleString("de-DE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "beendet"}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                  {([["Aufrufe", b.stats.views], ["Klicks", b.stats.clicks], ["Neue Chats", b.stats.chats], ["Umsatz", `${b.stats.revenueTokens} T`]] as const).map(([k, v]) => (
+                    <div key={k} className="rounded-2xl bg-base-2 p-2">
+                      <div className="font-serif text-xl">{v}</div>
+                      <div className="text-[10px] uppercase tracking-wider text-muted">{k}</div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] text-muted">{AUDIENCE_LABELS[b.audience]} · {b.tokens} Tokens · Demo: Statistik zählt nur echte Besuche – lokal gibt es keine.</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ───────────── Mein Profil: Services ───────────── */
+const SERVICE_LABELS: Record<ServiceKey, [string, string]> = {
+  erotik: ["Erotik-Treffen", "Buchung mit Anzahlung"],
+  begleitung: ["Begleitung", "Dinner, Events, Business"],
+  travel: ["Travel-Escort", "Mehrtägige Reisen"],
+  sugar: ["Sugar-Arrangement", "Monatsarrangement"],
+  videochat: ["Videochat & Live", "Private & Exklusiv-Shows, 1:1-Videochat"],
+  chat: ["Chat", "Kostenlos oder bezahlt"],
+  shop: ["Shop", "Bilder, Videos, getragene Artikel"],
+  abo: ["Abo", "Exklusive Inhalte im Monatsabo"],
+};
+
+function ServicesPanel() {
+  const provider = useStore((s) => s.provider);
+  const setProvider = useStore((s) => s.setProvider);
+  const toggle = (k: ServiceKey) => setProvider({ services: { ...provider.services, [k]: !provider.services[k] } });
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted">Alles, was du anbietest, erscheint direkt in deinem Profil – als eigener Tab und als Button. Kund:innen buchen, chatten, schauen und kaufen, ohne dein Profil zu verlassen.</p>
+      <ul className="divide-y divide-line rounded-3xl border border-line">
+        {(Object.keys(SERVICE_LABELS) as ServiceKey[]).map((k) => (
+          <li key={k}>
+            <label className="flex cursor-pointer items-center justify-between gap-3 p-4">
+              <span><b className="block text-sm">{SERVICE_LABELS[k][0]}</b><span className="text-xs text-muted">{SERVICE_LABELS[k][1]}</span></span>
+              <input type="checkbox" role="switch" className="h-5 w-5 accent-magenta" checked={provider.services[k]} onChange={() => toggle(k)} />
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="grid grid-cols-2 gap-3">
+        <NumberField label="Stundenpreis (€)" value={provider.hourly} min={50} max={5000} onChange={(v) => setProvider({ hourly: v })} />
+        <NumberField label="Abo (€ / Monat)" value={Math.round(provider.subscriptionEur)} min={3} max={100} onChange={(v) => setProvider({ subscriptionEur: v })} />
+      </div>
+      <p className="text-[11px] text-muted">Videochat-Minutenpreise stellst du unter „Live gehen“ ein, Chat-Preise unter „Chats“.</p>
+    </div>
   );
 }

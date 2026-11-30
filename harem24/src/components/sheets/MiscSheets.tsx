@@ -60,7 +60,7 @@ export function SearchSheet({ depth }: { depth: number }) {
         ))}
         {results.products.map((p) => (
           <li key={p.id}>
-            <button onClick={() => open({ t: "product", id: p.id })} className="flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-ink/5">
+            <button onClick={() => open({ t: "profile", id: p.profileId, tab: "shop", productId: p.id })} className="flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-ink/5">
               <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gold/15 text-gold"><Coins className="h-5 w-5" /></span>
               <span><b>{p.title}</b><span className="block text-xs text-muted">{getProfile(p.profileId)?.displayName} · {p.tokens} Tokens</span></span>
             </button>
@@ -167,7 +167,7 @@ export function MatchSheet({ id, depth }: { id: string; depth: number }) {
         </div>
         <div className="mt-7 grid grid-cols-2 gap-2">
           <button className="btn btn-primary" onClick={() => replace({ t: "profile", id, tab: "chat" })}><MessageCircle className="h-4 w-4" /> Chat</button>
-          <button className="btn btn-gold" onClick={() => replace({ t: "profile", id, tab: "booking" })}><CalendarDays className="h-4 w-4" /> Treffen anfragen</button>
+          <button className="btn btn-gold" onClick={() => replace({ t: "profile", id, tab: "escort" })}><CalendarDays className="h-4 w-4" /> Treffen anfragen</button>
         </div>
       </div>
     </Sheet>

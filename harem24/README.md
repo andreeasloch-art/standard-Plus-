@@ -28,6 +28,10 @@ Alle Profile sind erfundene Demo-Datensätze, als „Demo“ gekennzeichnet und 
 - **Wallet** oben rechts → Aufladen-Panel. Fehlen Tokens, öffnet es sich automatisch.
 - **Anbieter-Bereich** `/anbieter`: großer Schalter „Live gehen“ (Kamera-Vorschau, Modus und Preise), Kacheln Termine · Chats (Preis: kostenlos/pro Nachricht/pro Minute) · Inhalte hochladen (öffentlich/Abo/PPV, Einverständnis weiterer Personen ist Pflicht) · Shop · Einnahmen nach Bereichen. Live gehen, Uploads und Shop erst nach bestandener Ausweis- und Selfie-Verifizierung.
 
+- **Story-Leiste** ganz oben: runde Profilbilder, seitlich wischbar. Bunter Ring = neue Story, grau = gesehen. Reihenfolge: bezahlte Story-Highlights (Gold-Ring + „Empfohlen“) → Harem24-Auswahl → eigene Favoriten. Vollbild-Viewer mit Fortschrittsbalken (5–15 s je Bild/Video). Antippen = weiter (links = zurück), wischen = nächstes Profil, halten = Pause, nach unten wischen = schließen. Unten „Profil ansehen“ und „Nachricht senden“.
+- **Alle Services im Anbieter-Profil**: Escort & Termin (Buchung mit Anzahlung), Videochat (Live-Show, Private, Exklusiv, 1:1-Videochat), Chat, Shop (Produkte öffnen direkt im Profil) und Abo, dazu eine Service-Übersicht unter „Über mich“. Im Dashboard schaltet die Anbieterin unter „Mein Profil“ ihre Services an und aus.
+- **Boost** (Dashboard): Story-Highlight, Profil-Boost oder Stadt-Top, je 24 h / 3 Tage / 7 Tage, mit Stadt/Region, Zielgruppe, Start sofort oder geplant, Bezahlung mit Tokens. Statistik je Boost: Aufrufe, Klicks, neue Chats, Umsatz. Gezählt werden nur echte Ereignisse, in der Demo deshalb 0. Beworbene Profile stehen im Raster und im Swipe weiter vorne und sind dezent mit „Gesponsert“ markiert. Logik: `src/lib/boost.ts`, Stories: `src/lib/stories.ts`.
+
 Code: `src/lib/ui.ts` (Pop-up-Stack mit History), `src/components/sheet/Sheet.tsx`, `src/components/sheets/*`.
 
 ## Was Stufe 1 enthält

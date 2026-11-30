@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, ImagePlus, MessageCircle, ShieldCheck, ShoppingBag, Wallet } from "lucide-react";
+import { CalendarDays, ImagePlus, MessageCircle, Rocket, ShieldCheck, ShoppingBag, UserRound, Wallet } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUI, type DashPanel } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 const TILES: { panel: DashPanel; label: string; icon: React.ComponentType<{ className?: string }>; tone: string }[] = [
+  { panel: "profil", label: "Mein Profil", icon: UserRound, tone: "from-ink/15 to-ink/5 text-ink" },
   { panel: "termine", label: "Termine", icon: CalendarDays, tone: "from-gold/30 to-gold/5 text-gold" },
   { panel: "chats", label: "Chats", icon: MessageCircle, tone: "from-magenta/30 to-magenta/5 text-magenta" },
   { panel: "upload", label: "Inhalte hochladen", icon: ImagePlus, tone: "from-violet/30 to-violet/5 text-violet-300" },
@@ -20,6 +21,7 @@ export default function ProviderDashboard() {
   const setProvider = useStore((s) => s.setProvider);
   const openRequests = useStore((s) => s.bookings.filter((b) => b.status === "requested").length);
   const open = useUI((s) => s.open);
+  const activeBoosts = useStore((s) => s.myBoosts.filter((b) => new Date(b.endsAt).getTime() > Date.now()).length);
 
   if (!user)
     return (
@@ -66,6 +68,19 @@ export default function ProviderDashboard() {
             {provider.live && <span className="absolute inset-3 rounded-full bg-magenta live-pulse" />}
           </span>
         </span>
+      </button>
+
+      {/* Boost */}
+      <button
+        onClick={() => open({ t: "dash", panel: "boost" })}
+        className="group relative flex w-full items-center justify-between overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#f6e2b5] via-[#e8c27a] to-[#b07a2c] p-6 text-left text-[#22140a] transition duration-200 hover:-translate-y-1 sm:p-7"
+      >
+        <span>
+          <span className="block font-serif text-3xl">Boost</span>
+          <span className="text-sm opacity-75">Story-Highlight · Profil-Boost · Stadt-Top</span>
+        </span>
+        <Rocket className="h-12 w-12 opacity-70 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
+        {activeBoosts > 0 && <span className="absolute right-5 top-4 rounded-full bg-black/80 px-2 py-0.5 text-xs font-bold text-champagne">{activeBoosts} aktiv</span>}
       </button>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

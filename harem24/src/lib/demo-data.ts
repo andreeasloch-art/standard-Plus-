@@ -118,7 +118,6 @@ export const DEMO_PROFILES: Profile[] = seeds.map((s, i) => ({
   viewers: s.status === "live" ? 40 + ((i * 37) % 400) : undefined,
   verified: true,
   vip: Boolean(s.vip),
-  topListing: Boolean(s.top),
   chatPricing: s.chat,
   privateShowPerMinute: 30 + (i % 4) * 10,
   subscriptionEur: 9.99 + (i % 3) * 5,

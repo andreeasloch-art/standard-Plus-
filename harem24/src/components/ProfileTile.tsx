@@ -7,6 +7,7 @@ import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
+import { isSponsored } from "@/lib/boost";
 import { ProfileVisual } from "./ProfileVisual";
 
 /** Große Profilkarte: Bild, Name, Stadt, Badges. Klick öffnet das Profil-Pop-up. */
@@ -67,8 +68,11 @@ export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: ()
           {profile.verified && <BadgeCheck className="h-5 w-5 shrink-0 text-sky-400" aria-label="Verifiziert" />}
           {profile.vip && <Crown className="h-4 w-4 shrink-0 text-gold" aria-label="VIP" />}
         </div>
-        <div className="flex items-center justify-between text-sm text-white/75">
-          <span>{profile.city}</span>
+        <div className="flex items-center justify-between gap-2 text-sm text-white/75">
+          <span className="truncate">
+            {profile.city}
+            {isSponsored(profile.id) && <span className="ml-2 text-[10px] uppercase tracking-wider text-white/45">Gesponsert</span>}
+          </span>
           {isLive && profile.viewers ? (
             <span className="flex items-center gap-1 text-xs"><Eye className="h-3.5 w-3.5" /> {profile.viewers}</span>
           ) : (

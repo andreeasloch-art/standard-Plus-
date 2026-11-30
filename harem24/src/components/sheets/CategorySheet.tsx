@@ -43,7 +43,7 @@ export function CategorySheet({ category, depth }: { category: CategoryKey; dept
     if (category === "escort") list = list.filter((p) => (offer ? p.offers.includes(offer) : p.offers.some((o) => o !== "sugar")));
     if (category === "sugar") list = list.filter((p) => p.offers.includes("sugar") && (sugarRole === "givers") === SUGAR_GIVERS.has(p.id));
     if (gender) list = list.filter((p) => p.gender === gender);
-    return rank(list);
+    return rank(list, filters.city || undefined);
   }, [filters, blocked, category, offer, sugarRole, gender]);
 
   const products = useMemo(() => DEMO_PRODUCTS.filter((p) => (!kind || p.kind === kind) && !blocked.includes(p.profileId)), [kind, blocked]);

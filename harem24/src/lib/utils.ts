@@ -2,6 +2,7 @@ import clsx, { type ClassValue } from "clsx";
 import type { Profile } from "./types";
 import type { Filters } from "./store";
 import { EUR_PER_TOKEN } from "./config";
+import { cityTopFor, isSponsored } from "./boost";
 
 export const cn = (...c: ClassValue[]) => clsx(c);
 
@@ -53,11 +54,16 @@ export function applyFilters(list: Profile[], f: Filters, blocked: string[] = []
   });
 }
 
-/** Sortierung: Top-Listing zuerst, dann live, dann VIP. */
-export function rank(list: Profile[]) {
+/** Sortierung: Stadt-Top (bei gewählter Stadt) → gesponserte Profile (Boost) → live → VIP. */
+export function rank(list: Profile[], city?: string) {
   const w: Record<Profile["status"], number> = { live: 4, available_today: 3, online: 2, traveling: 1, offline: 0 };
+  const top = city ? cityTopFor(city) : undefined;
   return [...list].sort(
-    (a, b) => Number(b.topListing) - Number(a.topListing) || w[b.status] - w[a.status] || Number(b.vip) - Number(a.vip),
+    (a, b) =>
+      Number(b.id === top) - Number(a.id === top) ||
+      Number(isSponsored(b.id)) - Number(isSponsored(a.id)) ||
+      w[b.status] - w[a.status] ||
+      Number(b.vip) - Number(a.vip),
   );
 }
 

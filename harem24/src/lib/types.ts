@@ -61,7 +61,6 @@ export interface Profile {
   viewers?: number; // nur wenn live
   verified: boolean;
   vip: boolean;
-  topListing: boolean;
   chatPricing: ChatPricing;
   privateShowPerMinute: number; // Tokens
   subscriptionEur: number;
@@ -104,7 +103,8 @@ export type TxKind =
   | "super_like"
   | "private_show"
   | "subscription"
-  | "shop_order";
+  | "shop_order"
+  | "boost";
 
 export interface Transaction {
   id: string;
