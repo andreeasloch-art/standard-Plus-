@@ -4,8 +4,19 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEMO_MUTUAL_INTEREST, getProfile } from "./demo-data";
 import { SUPER_LIKE_TOKENS } from "./config";
+import {
+  clientCancelRefund,
+  endOf,
+  overlaps,
+  quote,
+  RESPONSE_HOURS,
+  type Booking,
+  type LocationType,
+} from "./bookings";
 import type {
   ChatMessage,
+  PriceUnit,
+  Review,
   Conversation,
   OfferType,
   Transaction,
@@ -49,6 +60,28 @@ export interface Notification {
   read: boolean;
 }
 
+export interface Payment {
+  id: string;
+  bookingId?: string;
+  eur: number; // negativ = Belastung der Kund:in, positiv = Erstattung
+  label: string;
+  at: string;
+}
+
+export interface BookingInput {
+  profileId: string;
+  offer: OfferType;
+  unit: PriceUnit;
+  unitPrice: number;
+  quantity: number;
+  start: string;
+  locationType: LocationType;
+  locationText: string;
+  message: string;
+}
+
+export type UserReview = Review & { profileId: string; bookingId: string };
+
 type SpendResult = { ok: true } | { ok: false; reason: "insufficient" | "auth" };
 
 interface State {
@@ -68,6 +101,11 @@ interface State {
   notifications: Notification[];
   topUpOpen: boolean;
   hydrated: boolean;
+  bookings: Booking[];
+  payments: Payment[];
+  userReviews: UserReview[];
+  /** Von Anbieter:innen gesperrte Kund:innen (profileId → clientId) */
+  providerBlocks: { profileId: string; clientId: string }[];
 
   setAgeVerified: (via: string) => void;
   register: (u: Omit<User, "id" | "premium" | "incognito" | "verification">) => void;
@@ -93,6 +131,19 @@ interface State {
 
   submitVerification: (s: Omit<VerificationSubmission, "id" | "submittedAt" | "state" | "userId" | "username">) => void;
   reviewSubmission: (id: string, state: "approved" | "rejected", note?: string) => void;
+
+  requestBooking: (input: BookingInput) => { ok: true; id: string } | { ok: false; error: string };
+  withdrawBooking: (id: string) => void;
+  cancelBookingByClient: (id: string, reason: string) => void;
+  providerDecide: (id: string, accept: boolean, reason?: string) => void;
+  providerCancel: (id: string, reason: string) => void;
+  completeBooking: (id: string) => void;
+  sweepBookings: () => void;
+  providerCheckIn: (id: string) => void;
+  providerCheckOut: (id: string) => void;
+  providerSOS: (id: string) => void;
+  addReview: (bookingId: string, rating: number, text: string) => void;
+  providerBlockClient: (profileId: string, clientId: string) => void;
 
   setFilters: (f: Partial<Filters>) => void;
   resetFilters: () => void;
@@ -135,6 +186,10 @@ export const useStore = create<State>()(
       notifications: [],
       topUpOpen: false,
       hydrated: false,
+      bookings: [],
+      payments: [],
+      userReviews: [],
+      providerBlocks: [],
 
       setAgeVerified: (via) => set({ ageVerified: true, ageVerifiedVia: via }),
 
@@ -303,6 +358,171 @@ export const useStore = create<State>()(
           );
         }
       },
+
+      requestBooking: (input) => {
+        const s = get();
+        const u = s.user;
+        if (!u) return { ok: false, error: "Bitte anmelden." };
+        const p = getProfile(input.profileId);
+        if (!p) return { ok: false, error: "Profil nicht gefunden." };
+        if (s.blocked.includes(p.id)) return { ok: false, error: "Profil ist blockiert." };
+        if (s.providerBlocks.some((x) => x.profileId === p.id && x.clientId === u.id))
+          return { ok: false, error: `${p.displayName} nimmt keine Anfragen von dir an.` };
+        const start = new Date(input.start);
+        if (Number.isNaN(start.getTime()) || start.getTime() < Date.now() + 2 * 3.6e6)
+          return { ok: false, error: "Der Termin muss mindestens 2 Stunden in der Zukunft liegen." };
+        const end = endOf(input.start, input.unit, input.quantity);
+        const clash = s.bookings.find(
+          (b) => b.profileId === p.id && (b.status === "requested" || b.status === "accepted") && overlaps(b, { start: input.start, end }),
+        );
+        if (clash) return { ok: false, error: "Für diesen Zeitraum hast du bereits eine offene Anfrage." };
+        const q = quote(input.unitPrice, input.unit, input.quantity);
+        const id = uid();
+        const booking: Booking = {
+          id,
+          profileId: p.id,
+          clientId: u.id,
+          clientName: u.username,
+          offer: input.offer,
+          unit: input.unit,
+          quantity: input.quantity,
+          start: input.start,
+          end,
+          locationType: input.locationType,
+          locationText: input.locationText,
+          message: input.message,
+          priceEur: q.total,
+          depositEur: q.deposit,
+          depositState: "authorized",
+          status: "requested",
+          createdAt: now(),
+          respondBy: new Date(Date.now() + RESPONSE_HOURS * 3.6e6).toISOString(),
+        };
+        set((st) => ({
+          bookings: [booking, ...st.bookings],
+          payments: [{ id: uid(), bookingId: id, eur: -q.deposit, label: `Anzahlung reserviert – ${p.displayName}`, at: now() }, ...st.payments],
+        }));
+        get().notify(`Anfrage an ${p.displayName} gesendet. Antwort spätestens in ${RESPONSE_HOURS} Std.`, "/buchungen");
+        return { ok: true, id };
+      },
+
+      withdrawBooking: (id) => {
+        const b = get().bookings.find((x) => x.id === id);
+        if (!b || b.status !== "requested") return;
+        set((st) => ({
+          bookings: st.bookings.map((x) => (x.id === id ? { ...x, status: "withdrawn", depositState: "released", refundEur: x.depositEur, decidedAt: now() } : x)),
+          payments: [{ id: uid(), bookingId: id, eur: b.depositEur, label: "Reservierung aufgehoben (zurückgezogen)", at: now() }, ...st.payments],
+        }));
+      },
+
+      cancelBookingByClient: (id, reason) => {
+        const b = get().bookings.find((x) => x.id === id);
+        if (!b || b.status !== "accepted") return;
+        const { refund, free } = clientCancelRefund(b);
+        set((st) => ({
+          bookings: st.bookings.map((x) =>
+            x.id === id ? { ...x, status: "cancelled_client", depositState: free ? "refunded" : "forfeited", refundEur: refund, cancelReason: reason, decidedAt: now() } : x,
+          ),
+          payments: refund
+            ? [{ id: uid(), bookingId: id, eur: refund, label: "Anzahlung erstattet (Storno)", at: now() }, ...st.payments]
+            : st.payments,
+        }));
+        get().notify(free ? "Buchung storniert – Anzahlung wird vollständig erstattet." : "Buchung storniert – Anzahlung wird als Storno-Gebühr einbehalten.", "/buchungen");
+      },
+
+      providerDecide: (id, accept, reason) => {
+        const b = get().bookings.find((x) => x.id === id);
+        if (!b || b.status !== "requested") return;
+        const p = getProfile(b.profileId);
+        set((st) => ({
+          bookings: st.bookings.map((x) =>
+            x.id === id
+              ? accept
+                ? { ...x, status: "accepted", depositState: "captured", decidedAt: now() }
+                : { ...x, status: "declined", depositState: "released", refundEur: x.depositEur, declineReason: reason, decidedAt: now() }
+              : x,
+          ),
+          payments: accept
+            ? st.payments
+            : [{ id: uid(), bookingId: id, eur: b.depositEur, label: "Reservierung aufgehoben (abgelehnt)", at: now() }, ...st.payments],
+        }));
+        get().notify(
+          accept ? `${p?.displayName} hat deinen Termin bestätigt! 🎉` : `${p?.displayName} kann den Termin leider nicht wahrnehmen.${reason ? ` „${reason}“` : ""}`,
+          "/buchungen",
+        );
+        if (accept) {
+          const conv = get().ensureConversation(b.profileId);
+          set((st) => ({
+            conversations: st.conversations.map((c) =>
+              c.id === conv
+                ? { ...c, messages: [...c.messages, { id: uid(), from: "system", kind: "system", text: `Termin am ${new Date(b.start).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} bestätigt. Treffpunkt-Details bitte hier im Chat abstimmen.`, at: now() }] }
+                : c,
+            ),
+          }));
+        }
+      },
+
+      providerCancel: (id, reason) => {
+        const b = get().bookings.find((x) => x.id === id);
+        if (!b || b.status !== "accepted") return;
+        set((st) => ({
+          bookings: st.bookings.map((x) => (x.id === id ? { ...x, status: "cancelled_provider", depositState: "refunded", refundEur: x.depositEur, cancelReason: reason, decidedAt: now() } : x)),
+          payments: [{ id: uid(), bookingId: id, eur: b.depositEur, label: "Anzahlung erstattet (Absage Anbieter:in)", at: now() }, ...st.payments],
+        }));
+        get().notify(`Dein Termin wurde von ${getProfile(b.profileId)?.displayName} abgesagt. Die Anzahlung wird voll erstattet.`, "/buchungen");
+      },
+
+      completeBooking: (id) => {
+        const b = get().bookings.find((x) => x.id === id);
+        if (!b || b.status !== "accepted" || new Date(b.start).getTime() > Date.now()) return;
+        set((st) => ({ bookings: st.bookings.map((x) => (x.id === id ? { ...x, status: "completed", depositState: "paid_out" } : x)) }));
+      },
+
+      /** Fristen prüfen: unbeantwortete Anfragen verfallen, vergangene Termine werden 24 h nach Ende abgeschlossen. */
+      sweepBookings: () => {
+        const t = Date.now();
+        const s = get();
+        const expired = s.bookings.filter((b) => b.status === "requested" && new Date(b.respondBy).getTime() < t);
+        const done = s.bookings.filter((b) => b.status === "accepted" && new Date(b.end).getTime() + 864e5 < t);
+        if (!expired.length && !done.length) return;
+        set((st) => ({
+          bookings: st.bookings.map((b) =>
+            expired.some((e) => e.id === b.id)
+              ? { ...b, status: "expired", depositState: "released", refundEur: b.depositEur }
+              : done.some((d) => d.id === b.id)
+                ? { ...b, status: "completed", depositState: "paid_out" }
+                : b,
+          ),
+          payments: [
+            ...expired.map((b) => ({ id: uid(), bookingId: b.id, eur: b.depositEur, label: "Reservierung aufgehoben (keine Antwort)", at: now() })),
+            ...st.payments,
+          ],
+        }));
+      },
+
+      providerCheckIn: (id) => set((st) => ({ bookings: st.bookings.map((b) => (b.id === id ? { ...b, providerCheckIn: now() } : b)) })),
+      providerCheckOut: (id) => set((st) => ({ bookings: st.bookings.map((b) => (b.id === id ? { ...b, providerCheckOut: now() } : b)) })),
+      providerSOS: (id) => {
+        // Produktion: stiller Alarm an Safety-Team + Notfallkontakt (SMS) mit Termin-Ort & Kund:innen-ID.
+        set((st) => ({ reports: [{ id: uid(), profileId: st.bookings.find((b) => b.id === id)?.profileId ?? "", reason: "NOTFALL – stiller Alarm (Zwang/Gefahr)", details: `Buchung ${id}`, at: now() }, ...st.reports] }));
+      },
+
+      addReview: (bookingId, rating, text) => {
+        const b = get().bookings.find((x) => x.id === bookingId);
+        const u = get().user;
+        if (!b || !u || b.status !== "completed" || b.reviewed) return;
+        set((st) => ({
+          userReviews: [{ id: uid(), profileId: b.profileId, bookingId, author: u.username, rating, text, date: now(), verifiedBooking: true }, ...st.userReviews],
+          bookings: st.bookings.map((x) => (x.id === bookingId ? { ...x, reviewed: true } : x)),
+        }));
+      },
+
+      providerBlockClient: (profileId, clientId) =>
+        set((st) => ({
+          providerBlocks: st.providerBlocks.some((x) => x.profileId === profileId && x.clientId === clientId)
+            ? st.providerBlocks
+            : [...st.providerBlocks, { profileId, clientId }],
+        })),
 
       setFilters: (f) => set((s) => ({ filters: { ...s.filters, ...f } })),
       resetFilters: () => set({ filters: DEFAULT_FILTERS }),

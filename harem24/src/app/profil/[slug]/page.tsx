@@ -19,6 +19,7 @@ import {
   Video,
 } from "lucide-react";
 import { getProfile } from "@/lib/demo-data";
+import { dayState } from "@/lib/bookings";
 import { OFFER_LABELS, UNIT_LABELS } from "@/lib/config";
 import { useStore } from "@/lib/store";
 import { cn, eur } from "@/lib/utils";
@@ -37,12 +38,14 @@ export default function ProfilePage() {
   const blocked = useStore((s) => (profile ? s.blocked.includes(profile.id) : false));
   const block = useStore((s) => s.block);
   const unblock = useStore((s) => s.unblock);
+  const userReviews = useStore((s) => s.userReviews);
   const [reportOpen, setReportOpen] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
 
   if (!profile) notFound();
   const watermark = user ? `harem24 · ${user.username}` : "harem24.com";
-  const avg = profile.reviews.reduce((a, r) => a + r.rating, 0) / profile.reviews.length;
+  const reviews = [...userReviews.filter((r) => r.profileId === profile.id), ...profile.reviews];
+  const avg = reviews.reduce((a, r) => a + r.rating, 0) / reviews.length;
 
   const startChat = () => {
     if (!user) return router.push(`/anmelden?next=/profil/${profile.slug}`);
@@ -92,7 +95,7 @@ export default function ProfilePage() {
             <p className="mt-1 flex items-center gap-1 text-muted">
               <MapPin className="h-4 w-4" /> {profile.city}, {profile.region}
               <span className="mx-2">·</span>
-              <Star className="h-4 w-4 fill-gold text-gold" /> {avg.toFixed(1)} ({profile.reviews.length})
+              <Star className="h-4 w-4 fill-gold text-gold" /> {avg.toFixed(1)} ({reviews.length})
             </p>
             <p className="mt-3 font-serif text-xl italic text-white/90">„{profile.headline}“</p>
           </div>
@@ -117,9 +120,11 @@ export default function ProfilePage() {
                     : `${profile.chatPricing.tokens} T/Min`}
               </span>
             </button>
-            <button className="btn btn-gold" disabled title="Escort-Buchung folgt in Ausbaustufe 2">
-              <CalendarDays className="h-4 w-4" /> Treffen anfragen
-            </button>
+            {profile.prices.some((x) => x.eur > 0) && (
+              <Link href={`/buchen/${profile.slug}`} className={cn("btn btn-gold", blocked && "pointer-events-none opacity-45")}>
+                <CalendarDays className="h-4 w-4" /> Treffen anfragen
+              </Link>
+            )}
             <button className="btn btn-violet" disabled title="Private Shows folgen mit Cam-Streaming">
               <Video className="h-4 w-4" /> Private Show · {profile.privateShowPerMinute} T/Min
             </button>
@@ -194,7 +199,7 @@ export default function ProfilePage() {
       <section>
         <h2 className="mb-3 font-serif text-2xl">Bewertungen</h2>
         <div className="grid gap-3 md:grid-cols-2">
-          {profile.reviews.map((r) => (
+          {reviews.map((r) => (
             <article key={r.id} className="card p-4">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-semibold">{r.author}</span>
@@ -270,6 +275,9 @@ function Prices({ profile }: { profile: NonNullable<ReturnType<typeof getProfile
       <p className="mt-3 text-[11px] text-muted">
         Preise legt die Anbieterin selbst fest. Anzahlung erfolgt bei Buchung sicher über die Plattform.
       </p>
+      {profile.prices.some((x) => x.eur > 0) && (
+        <Link href={`/buchen/${profile.slug}`} className="btn btn-gold mt-4 w-full">Jetzt Termin anfragen</Link>
+      )}
     </div>
   );
 }
@@ -278,10 +286,7 @@ function Availability({ profile }: { profile: NonNullable<ReturnType<typeof getP
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
-    // deterministisches Demo-Muster aus der Profil-ID
-    const seed = (parseInt(profile.id.slice(1)) * 7 + i * 3) % 5;
-    const state = i === 0 && profile.status === "available_today" ? "frei" : profile.status === "traveling" && i < 3 ? "reise" : seed < 2 ? "belegt" : "frei";
-    return { d, state };
+    return { d, state: dayState(profile, i) };
   });
   return (
     <div className="card p-5">

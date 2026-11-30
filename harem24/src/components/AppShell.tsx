@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
   Bell,
+  CalendarDays,
   Coins,
   Compass,
   Flame,
@@ -34,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const ageVerified = useStore((s) => s.ageVerified);
   const gated = !UNGATED.some((p) => pathname.startsWith(p));
   const fullBleed = pathname.startsWith("/entdecken") || pathname.startsWith("/chat/");
-  const showSidebars = !fullBleed && !pathname.startsWith("/verifizierung") && !pathname.startsWith("/registrieren") && !pathname.startsWith("/admin");
+  const showSidebars = !fullBleed && !pathname.startsWith("/verifizierung") && !pathname.startsWith("/registrieren") && !pathname.startsWith("/admin") && !pathname.startsWith("/buchen/");
 
   useEffect(() => {
     // Falls persist-Hydration ohne gespeicherten Zustand schon durch ist
@@ -77,6 +78,7 @@ function TopBar() {
   const balance = useStore((s) => s.balance);
   const setTopUpOpen = useStore((s) => s.setTopUpOpen);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const openBookings = useStore((s) => s.bookings.filter((b) => b.status === "requested" || b.status === "accepted").length);
 
   return (
     <header className={cn("glass sticky top-0 z-40 border-x-0 border-t-0", pathname.startsWith("/chat/") && "hidden lg:block")}>
@@ -90,6 +92,10 @@ function TopBar() {
                 <span className="font-bold text-gold">{balance}</span>
                 <Plus className="h-3.5 w-3.5 text-muted" />
               </button>
+              <Link href="/buchungen" className="btn btn-ghost relative !p-2" aria-label="Meine Buchungen">
+                <CalendarDays className="h-4 w-4" />
+                {openBookings > 0 && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold" />}
+              </Link>
               <NotificationBell />
               <Link href="/konto" className="btn btn-ghost hidden !px-3 !py-2 sm:inline-flex" aria-label="Konto">
                 <UserIcon className="h-4 w-4" />

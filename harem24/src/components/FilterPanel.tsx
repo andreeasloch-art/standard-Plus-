@@ -14,6 +14,7 @@ const QUICK = [
   { href: "/?tab=sugar", label: "💎 Sugar" },
   { href: "/?tab=shop", label: "🛍 Shop" },
   { href: "/entdecken", label: "🔥 Entdecken" },
+  { href: "/buchungen", label: "📅 Meine Buchungen" },
 ];
 
 export function FilterPanel() {

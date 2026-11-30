@@ -260,9 +260,9 @@ function MatchOverlay({ profile, onClose, onChat }: { profile: Profile; onClose:
             <MessageCircle className="h-4 w-4" /> Chat öffnen
           </button>
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn btn-gold" disabled title="Folgt mit der Escort-Buchung">
+            <Link href={`/buchen/${profile.slug}`} className="btn btn-gold">
               <CalendarDays className="h-4 w-4" /> Treffen
-            </button>
+            </Link>
             <button className="btn btn-violet" disabled title="Folgt mit Cam-Streaming">
               <Video className="h-4 w-4" /> Private Show
             </button>

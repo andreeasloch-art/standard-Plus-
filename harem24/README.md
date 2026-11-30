@@ -1,4 +1,4 @@
-# Harem24.com – Ausbaustufe 1
+# Harem24.com – Ausbaustufen 1 & 2
 
 Premium-Plattform ab 18, die einen Escort-Marktplatz, Live-Cam & bezahlten Chat sowie Abo-/PPV-Inhalte vereint.
 Stack: **Next.js 15 (App Router) + Tailwind v4 + TypeScript**, Backend **Supabase/Postgres** (Schema in `supabase/migrations`).
@@ -30,6 +30,19 @@ Alle Profile sind erfundene Demo-Datensätze, als „Demo“ gekennzeichnet und 
 | Wallet | `/wallet`, Top-up-Modal | Token-Pakete, CCBill/Segpay/Verotel-Adapter, diskreter Abrechnungstext, Transaktionsliste |
 | Konto | `/konto` | Inkognito, Blockliste, Abmelden, Datenlöschung (DSGVO) |
 
+## Stufe 2: Escort-Buchung mit Anzahlung
+
+| Route | Inhalt |
+|---|---|
+| `/buchen/[slug]` | Angebot & Dauer → Datum (Kalender, belegte Tage gesperrt) & Uhrzeit → Treffpunkt → persönliche Nachricht, No-Gos bestätigen, Stornoregeln → Anzahlung reservieren |
+| `/buchungen` | Meine Buchungen (aktiv/vergangen), Antwortfrist-Countdown, Zurückziehen, Stornieren mit Erstattungsvorschau, „Treffen hat stattgefunden“, verifizierte Bewertung |
+| `/anbieter/anfragen` | Anbieter-Posteingang: bestätigen/ablehnen (Überschneidungsprüfung), Absage, Kund:in sperren, Sicherheits-Check-in/-out, stiller Notruf |
+
+**Ablauf (Treuhand):** Die Anfrage *reserviert* die Anzahlung (30 %, bei Reise/Wochenende 50 %, beim Monatsarrangement 25 %). Mit der Bestätigung wird sie *eingezogen*. Bei Ablehnung, Ablauf (24 h) oder Rückzug wird die Reservierung *aufgehoben*. Storno durch die Kund:in bis 48 h vor Beginn → volle Erstattung, danach wird die Anzahlung einbehalten. Absage durch die Anbieterin → volle Erstattung. Nach dem Termin wird die Anzahlung abzüglich 20 % Provision *ausgezahlt*. Den Rest zahlt die Kund:in beim Treffen.
+Logik in `src/lib/bookings.ts`, Datenbank in `supabase/migrations/0002_bookings.sql` (Zustandswechsel nur über `booking_transition()`, keine überlappenden bestätigten Termine per Exclusion-Constraint, `sweep_bookings()` für pg_cron, Sicherheitsalarme bei verpasstem Check-out).
+
+> Demo: Hinter den Demo-Profilen stehen keine Personen. Im Anbieter-Posteingang entscheidest du stellvertretend. Nichts wird automatisch bestätigt.
+
 ## Grundsätze im Code
 
 - **Keine Bots, keine Fake-Profile:** Es gibt keine automatischen Antworten im Namen von Personen. Vorab hinterlegte Begrüßungen der Anbieterin sind im Chat als „Automatische Begrüßung“ gekennzeichnet.
@@ -48,4 +61,4 @@ Alle Profile sind erfundene Demo-Datensätze, als „Demo“ gekennzeichnet und 
 
 ## Nächste Ausbaustufen
 
-Escort-Buchung mit Anzahlung → Content-Shop (Abo, PPV, Bundles, Wunschvideos, getragene Artikel mit anonymem Versand) → Cam-Streaming (LiveKit: Free → Private → Exklusiv) → Auszahlungs-Dashboard und bezahlte Platzierungen.
+Content-Shop (Abo, PPV, Bundles, Wunschvideos, getragene Artikel mit anonymem Versand) → Cam-Streaming (LiveKit: Free → Private → Exklusiv) → Auszahlungs-Dashboard und bezahlte Platzierungen.
