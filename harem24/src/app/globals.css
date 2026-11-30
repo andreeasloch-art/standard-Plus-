@@ -1,0 +1,338 @@
+@import "tailwindcss";
+
+@theme {
+  /* Nur hell: Weiß, Zartrosa-Creme, Pink, helles Gold */
+  --color-base: #ffffff;
+  --color-base-2: #fff5f8;
+  --color-base-3: #fdeaf1;
+  --color-line: #f0e4e9;
+  --color-magenta: #e91e63;
+  --color-violet: #ad1457;
+  --color-champagne: #d4a64a; /* Gold-Flächen: VIP, Gesponsert, Boost */
+  --color-gold: #a57a22; /* Gold als Schrift – auf Weiß lesbar */
+  --color-online: #22c55e;
+  --color-ink: #2b2b2b;
+  --color-muted: #8a8a8a;
+  --color-emerald-200: #15803d;
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #22c55e;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0ea5e9;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+  --color-violet-200: #ad1457;
+  --color-violet-300: #ad1457;
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  --radius-pop: 16px;
+}
+
+/* Nur für Text/Chips, die direkt auf Fotos liegen (dunkler Verlauf) – kein Dark Mode */
+[data-theme="dark"] {
+  --color-base: #1a1a1a;
+  --color-base-2: #222222;
+  --color-base-3: #2b2b2b;
+  --color-line: #3a3a3a;
+  --color-magenta: #ff4d85;
+  --color-gold: #e6c47a;
+  --color-violet: #e91e63;
+  --color-ink: #ffffff;
+  --color-muted: #d4d4d4;
+  --color-emerald-200: #86efac;
+  --color-emerald-300: #86efac;
+  --color-emerald-400: #4ade80;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-violet-200: #f9a8c4;
+  --color-violet-300: #f9a8c4;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background: var(--color-base);
+  color: var(--color-ink);
+}
+
+@layer base {
+  [data-theme="dark"] {
+    color: var(--color-ink);
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-magenta) 50%, transparent);
+}
+
+@layer components {
+  .glass {
+    color: var(--color-ink);
+    background: color-mix(in srgb, #ffffff 88%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--color-line);
+  }
+  /* Pop-ups: weiß, weicher Schatten, 16 px */
+  .popup {
+    color: var(--color-ink);
+    background: #ffffff;
+    border: 1px solid var(--color-line);
+    box-shadow: 0 24px 60px -20px rgb(43 43 43 / 0.28), 0 4px 14px -6px rgb(233 30 99 / 0.12);
+  }
+  .card {
+    background: var(--color-base-2);
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--color-ink) 4%, transparent),
+      0 10px 30px -18px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.625rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-magenta);
+    color: white;
+    box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--color-magenta) 60%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.1);
+    box-shadow: 0 0 32px -2px color-mix(in srgb, var(--color-magenta) 80%, transparent);
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #e8c77f, #d4a64a 55%, #be9038);
+    color: #2b2b2b;
+  }
+  .btn-violet {
+    background: var(--color-violet);
+    color: white;
+    box-shadow: 0 0 24px -6px var(--color-violet);
+  }
+  .btn-ghost {
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+    color: var(--color-ink);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  }
+  .input {
+    width: 100%;
+    background: var(--color-base);
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9rem;
+    color: var(--color-ink);
+    outline: none;
+  }
+  .input:focus {
+    border-color: var(--color-magenta);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-magenta) 25%, transparent);
+  }
+  .label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 0.375rem;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+  }
+  .vip-frame {
+    box-shadow:
+      0 0 0 2px var(--color-champagne),
+      0 8px 24px -10px color-mix(in srgb, var(--color-champagne) 70%, transparent);
+  }
+  .glow-hover {
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .glow-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--color-magenta) 45%, transparent);
+  }
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-magenta) 70%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.live-pulse {
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-60%) rotate(8deg);
+  }
+  100% {
+    transform: translateX(160%) rotate(8deg);
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: scale(1.05) translate(0, 0);
+  }
+  50% {
+    transform: scale(1.15) translate(-3%, -2%);
+  }
+}
+.preview-anim {
+  animation: drift 6s ease-in-out infinite;
+}
+
+/* Download-Schutz: kein Ziehen, kein Kontextmenü (zusätzlich JS), kein Auswählen */
+.protected {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Doppel-Schieberegler */
+.range-dual input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+.range-dual input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  height: 22px;
+  width: 22px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid var(--color-magenta);
+  box-shadow: 0 2px 8px rgb(233 30 99 / 0.3);
+  cursor: grab;
+}
+.range-dual input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid var(--color-magenta);
+  cursor: grab;
+}
+.range-dual input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid rgb(233 30 99 / 0.35);
+}
+
+/* Trinkgeld-Animation: Herzen steigen auf */
+@keyframes heart-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), -180px) scale(1.3) rotate(var(--rot, 0deg));
+  }
+}
+.heart-burst span {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  color: var(--color-magenta);
+  animation: heart-rise 1.4s ease-out forwards;
+}
+@keyframes goal-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes wheel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(var(--spin, 1440deg));
+  }
+}
+@keyframes vibrate {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
