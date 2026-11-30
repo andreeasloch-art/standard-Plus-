@@ -1,0 +1,70 @@
+import clsx, { type ClassValue } from "clsx";
+import type { Profile } from "./types";
+import type { Filters } from "./store";
+import { EUR_PER_TOKEN } from "./config";
+
+export const cn = (...c: ClassValue[]) => clsx(c);
+
+export const eur = (n: number) =>
+  n.toLocaleString("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: n % 1 ? 2 : 0 });
+
+export const tokensToEur = (t: number) => eur(t * EUR_PER_TOKEN);
+
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+export const CITY_COORDS: Record<string, { lat: number; lng: number }> = {
+  Berlin: { lat: 52.52, lng: 13.405 },
+  Hamburg: { lat: 53.55, lng: 9.99 },
+  München: { lat: 48.137, lng: 11.575 },
+  Köln: { lat: 50.937, lng: 6.96 },
+  Frankfurt: { lat: 50.11, lng: 8.68 },
+  Düsseldorf: { lat: 51.227, lng: 6.773 },
+  Stuttgart: { lat: 48.775, lng: 9.18 },
+  Leipzig: { lat: 51.34, lng: 12.37 },
+};
+
+export function minPrice(p: Profile) {
+  const vals = p.prices.map((x) => x.eur).filter((x) => x > 0);
+  return vals.length ? Math.min(...vals) : 0;
+}
+
+export function applyFilters(list: Profile[], f: Filters, blocked: string[] = []) {
+  return list.filter((p) => {
+    if (blocked.includes(p.id)) return false;
+    if (f.city) {
+      const c = CITY_COORDS[f.city];
+      if (c && distanceKm(c, p) > f.radiusKm) return false;
+    }
+    if (f.offer && !p.offers.includes(f.offer)) return false;
+    if (f.maxPrice < 1000 && minPrice(p) > f.maxPrice) return false;
+    if (p.age < f.minAge || p.age > f.maxAge) return false;
+    if (f.language && !p.languages.includes(f.language)) return false;
+    if (f.todayOnly && !["available_today", "live", "online"].includes(p.status)) return false;
+    if (f.verifiedOnly && !p.verified) return false;
+    return true;
+  });
+}
+
+/** Sortierung: Top-Listing zuerst, dann live, dann VIP. */
+export function rank(list: Profile[]) {
+  const w: Record<Profile["status"], number> = { live: 4, available_today: 3, online: 2, traveling: 1, offline: 0 };
+  return [...list].sort(
+    (a, b) => Number(b.topListing) - Number(a.topListing) || w[b.status] - w[a.status] || Number(b.vip) - Number(a.vip),
+  );
+}
+
+export function timeUntil(iso: string) {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return "jetzt";
+  const h = Math.floor(ms / 3.6e6);
+  const m = Math.floor((ms % 3.6e6) / 6e4);
+  return h ? `${h} Std ${m} Min` : `${m} Min`;
+}

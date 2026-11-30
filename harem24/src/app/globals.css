@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+@theme {
+  --color-base: #0d0611;
+  --color-base-2: #150a1b;
+  --color-base-3: #1e1026;
+  --color-line: #2e1b38;
+  --color-magenta: #ff2e88;
+  --color-gold: #e8c27a;
+  --color-violet: #8b5cf6;
+  --color-ink: #f5eef8;
+  --color-muted: #a993b5;
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-base);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-magenta) 50%, transparent);
+}
+
+@layer components {
+  .glass {
+    background: color-mix(in srgb, var(--color-base-2) 70%, transparent);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid color-mix(in srgb, white 8%, transparent);
+  }
+  .card {
+    background: var(--color-base-2);
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.625rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-magenta);
+    color: white;
+    box-shadow: 0 0 24px -4px color-mix(in srgb, var(--color-magenta) 70%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.1);
+    box-shadow: 0 0 32px -2px color-mix(in srgb, var(--color-magenta) 80%, transparent);
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #f3d9a1, var(--color-gold) 50%, #b8904a);
+    color: #22140a;
+  }
+  .btn-violet {
+    background: var(--color-violet);
+    color: white;
+    box-shadow: 0 0 24px -6px var(--color-violet);
+  }
+  .btn-ghost {
+    background: color-mix(in srgb, white 6%, transparent);
+    color: var(--color-ink);
+    border: 1px solid color-mix(in srgb, white 10%, transparent);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: color-mix(in srgb, white 12%, transparent);
+  }
+  .input {
+    width: 100%;
+    background: var(--color-base);
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9rem;
+    color: var(--color-ink);
+    outline: none;
+  }
+  .input:focus {
+    border-color: var(--color-magenta);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-magenta) 25%, transparent);
+  }
+  .label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 0.375rem;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: color-mix(in srgb, white 7%, transparent);
+    border: 1px solid color-mix(in srgb, white 8%, transparent);
+  }
+  .vip-frame {
+    box-shadow:
+      0 0 0 2px var(--color-gold),
+      0 0 28px -6px color-mix(in srgb, var(--color-gold) 70%, transparent);
+  }
+  .glow-hover {
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .glow-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--color-magenta) 45%, transparent);
+  }
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-magenta) 70%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.live-pulse {
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-60%) rotate(8deg);
+  }
+  100% {
+    transform: translateX(160%) rotate(8deg);
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: scale(1.05) translate(0, 0);
+  }
+  50% {
+    transform: scale(1.15) translate(-3%, -2%);
+  }
+}
+.preview-anim {
+  animation: drift 6s ease-in-out infinite;
+}
+
+/* Download-Schutz: kein Ziehen, kein Kontextmenü (zusätzlich JS), kein Auswählen */
+.protected {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
