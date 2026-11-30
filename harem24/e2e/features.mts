@@ -111,5 +111,27 @@ await step('Kampagnen-Link zählt Klicks', async () => {
 await step('Statistik & Schutz-Fenster', async () => {
   for (const t of ['Statistik', 'Privatsphäre & Schutz']) { await pv.goto(B + '/anbieter'); await pv.click(`main button:has-text("${t}")`); await pv.waitForTimeout(400); check(await pv.locator(`${D} h2, ${D} h3`).count() > 0, t); }
 });
+await step('Stadtseite ohne & mit Altersprüfung', async () => {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const q = await ctx.newPage(); q.on('pageerror', (e: Error) => errors.push(e.message));
+  await q.goto(B + '/stadt/hamburg'); await q.waitForTimeout(800);
+  check(await q.locator('h1:has-text("Hamburg")').count() === 1, 'Überschrift fehlt');
+  check(await q.locator('text=Alter jetzt verifizieren').count() === 0, 'Altersabfrage blockiert Stadtseite');
+  check(await q.locator('main a[href^="/profil/"]').count() === 0, 'Profile vor Altersprüfung sichtbar');
+  await q.click('text=/Profile in Hamburg ansehen/'); await q.waitForTimeout(500); await q.click('text=Alter jetzt verifizieren'); await q.waitForTimeout(1500);
+  await q.goto(B + '/stadt/hamburg'); await q.waitForTimeout(800);
+  const n = await q.locator('main a[href^="/profil/"]').count(); check(n > 0, 'keine Profile nach Altersprüfung');
+  await ctx.close(); return `${n} Profile nach Altersprüfung`;
+});
+await step('App: Service Worker & offline', async () => {
+  const ctx = await b.newContext({ viewport: { width: 400, height: 800 } }); const q = await ctx.newPage();
+  await q.goto(B + '/rechtliches/impressum'); await q.waitForTimeout(1500); await q.reload(); await q.waitForTimeout(800);
+  const ok = await q.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()) && !!navigator.serviceWorker.controller);
+  check(ok, 'Service Worker nicht aktiv');
+  const cached = await q.evaluate(async () => (await (await caches.open('h24-static-v1')).keys()).map((r) => new URL(r.url).pathname));
+  check(cached.every((u) => u.startsWith('/_next/static/') || u.startsWith('/icons/')), 'Inhalte im Cache: ' + cached.filter((u) => !u.startsWith('/_next/static/')).join(','));
+  await ctx.setOffline(true); await q.goto(B + '/konto').catch(() => {}); await q.waitForTimeout(500);
+  const t = await q.locator('body').innerText(); await ctx.close();
+  check(/Keine Verbindung/.test(t), 'keine Offline-Seite'); return `${cached.length} statische Dateien im Cache, keine Inhalte`;
+});
 console.log(results.join('\n')); console.log('JS-Fehler:', errors.length ? errors : 'keine');
 await b.close();

@@ -10,7 +10,11 @@ export const metadata: Metadata = {
   title: { default: "Harem24 – Escort, Live-Cam & exklusive Inhalte", template: "%s · Harem24" },
   description:
     "Premium-Plattform ab 18: verifizierte Escorts, Begleitung, Travel & Sugar, Live-Cam-Chat und exklusive Inhalte.",
+  // Standard: nicht indexieren. Öffentliche Seiten (Stadtseiten) schalten das per NEXT_PUBLIC_ALLOW_INDEXING frei.
   robots: { index: false, follow: false },
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://harem24.com"),
+  applicationName: "Harem24",
+  appleWebApp: { capable: true, title: "Harem24", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

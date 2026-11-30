@@ -19,8 +19,10 @@ import { SheetHost } from "./sheets/SheetHost";
 import { SessionGuard } from "./auth/SessionGuard";
 import { Footer } from "./Footer";
 import { SpendNoticeToast } from "./account/SpendLimitCard";
+import { ServiceWorkerRegistration } from "./AppInstall";
 
-const UNGATED = ["/rechtliches"];
+/** Ohne Altersabfrage erreichbar: Rechtliches und neutrale Stadtseiten (Profile dort erst nach AVS) */
+const UNGATED = ["/rechtliches", "/stadt"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -38,7 +40,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!useStore.getState().hydrated) useStore.setState({ hydrated: true });
   }, []);
 
-  if (!hydrated) return <div className="min-h-dvh bg-base" />;
+  // Öffentliche Seiten schon serverseitig rendern (Suchmaschinen, schneller erster Eindruck)
+  if (!hydrated) return gated ? <div className="min-h-dvh bg-base" /> : <main className="mx-auto w-full max-w-[1440px] px-4 pb-10 sm:px-6">{children}</main>;
   // JMStV: Altersprüfung vor jedem Erwachseneninhalt
   if (gated && !ageVerified) return <AgeGate />;
 
@@ -53,6 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <BackgroundJobs />
       <SessionGuard />
       <SpendNoticeToast />
+      <ServiceWorkerRegistration />
     </>
   );
 }

@@ -79,3 +79,12 @@ export function timeUntil(iso: string) {
 export function safeNext(next: string | null | undefined) {
   return next && /^\/(?![\/\\])/.test(next) && !/[\r\n]/.test(next) ? next : "/";
 }
+
+/** „München“ → „muenchen“ (URL-Pfade für Stadtseiten) */
+export function citySlug(s: string) {
+  return s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+/** Indexierung durch Suchmaschinen nur, wenn ausdrücklich freigegeben (nie im Demo) */
+export const ALLOW_INDEXING = process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://harem24.com";

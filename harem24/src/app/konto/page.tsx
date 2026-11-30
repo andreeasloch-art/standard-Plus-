@@ -14,6 +14,7 @@ import { PrivacyPanel, SecurityPanel } from "@/components/account/SecurityPanel"
 import { ClientAtAGlance } from "@/components/account/AtAGlance";
 import { SpendLimitCard } from "@/components/account/SpendLimitCard";
 import { SavedSearchesCard } from "@/components/account/SavedSearches";
+import { InstallCard } from "@/components/AppInstall";
 import { useUI } from "@/lib/ui";
 import { cn, tokensToEur } from "@/lib/utils";
 import { ProfileTile } from "@/components/ProfileTile";
@@ -216,6 +217,7 @@ export default function AccountPage() {
 
       <ClientProfileCard />
 
+      <InstallCard />
       <SavedSearchesCard />
       <SpendLimitCard />
       <SecurityPanel />

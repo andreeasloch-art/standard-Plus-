@@ -11,6 +11,7 @@ mkdirSync("e2e/out", { recursive: true });
 const suites = [
   ["Dienstleistungen (Desktop)", ["e2e/services.mts"], (o) => !/FEHLER/.test(o) && /JS-Fehler: keine/.test(o)],
   ["Dienstleistungen (Handy)", ["e2e/services.mts", "mobil"], (o) => !/FEHLER/.test(o) && /JS-Fehler: keine/.test(o)],
+  ["Neue Funktionen (Verfügbarkeit, Schutz, Extras, Stadtseiten, App)", ["e2e/features.mts"], (o) => !/FEHLER/.test(o) && /JS-Fehler: keine/.test(o)],
   ["Anmeldung, Sperre, Zwei-Faktor", ["e2e/auth.mts"], (o) => /errors \[\]/.test(o) && /idle → .*abgemeldet=inaktiv/.test(o)],
   ["Datenschutz: Export & Löschung", ["e2e/privacy.mts"], (o) => /errors \[\]/.test(o) && /Passwort-Hash\? false/.test(o)],
   ["Alle Seiten, Links & Knöpfe", ["e2e/crawl.mts"], (o) => /Keine Probleme gefunden/.test(o)],

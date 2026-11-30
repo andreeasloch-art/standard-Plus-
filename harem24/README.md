@@ -51,6 +51,7 @@ Sonst bricht er mit einer Liste der fehlenden Werte ab. So geht nie eine halb ko
 | Befehl | Was geprüft wird |
 | --- | --- |
 | `npm run test:e2e` | Browser-Tests gegen einen laufenden Server (`E2E_URL`, Standard `http://localhost:3000`), siehe Liste unten |
+| `npm run test:e2e` umfasst außerdem | 14 Prüfungen der neuen Funktionen (`e2e/features.mts`) |
 | `npm run test:db` | Alle Migrationen in einem lokalen PostgreSQL plus Angriffe auf die Datenbank-Regeln (`PGHOST`, `PGPORT`, `PGUSER`) |
 
 `npm run test:e2e` umfasst:
@@ -137,6 +138,54 @@ Logik in `src/lib/bookings.ts`, Datenbank in `supabase/migrations/0002_bookings.
 - **„Hat dein Profil angesehen“** nur aus echten `profile_views`. Bei Inkognito wird kein Besuch erfasst (RLS).
 - **Tokens** werden produktiv nur per Zahlungs-Webhook gutgeschrieben. Ausgaben laufen atomar über `spend_tokens()` mit Provision.
 - **KYC-Dateien** liegen im privaten Bucket `kyc`, den nur das Staff-Team lesen kann. Medien werden nur über signierte URLs ausgeliefert.
+
+## Funktionen, die andere Plattformen nicht haben
+
+Ergebnis des Vergleichs mit kaufmich, LiveJasmin, OnlyFans und eurogirlsescort.
+
+**Vertrauen statt Werbeversprechen** (`src/lib/trust.ts`):
+- **Foto-Echtheit mit Datum:** „Fotos echt · geprüft am 12. Nov.“ nach Abgleich per Live-Selfie, alle 90 Tage zu erneuern. Das Prüfdatum setzt nur die Moderation (Datenbank-Trigger).
+- **Antwortzeit** („antwortet meist in ~15 Min.“) und **Zuverlässigkeit** („23 Treffen · keine Absage“). Beides wird aus echten Daten berechnet, nie geschätzt.
+- **Arbeitszeiten** pro Wochentag (auch über Mitternacht), mit Hinweis, ob die Person gerade arbeitet.
+
+**Verfügbarkeit:**
+- **„Jetzt verfügbar“:** ein Schalter für Anbieterinnen, schaltet sich nach 1 bis 6 Stunden automatisch ab, in der Datenbank auf höchstens 12 Stunden begrenzt.
+- Dazu ein Schnellfilter „Jetzt verfügbar“, ein Abzeichen auf der Kachel und eine Benachrichtigung, wenn eine Favoritin verfügbar wird.
+
+**Schutz:**
+- **Geo-Blocking:** Anbieterinnen sperren Länder und Städte, etwa die Heimatstadt.
+  - In der Datenbank wird das Land per RLS über `cf-ipcountry` durchgesetzt.
+  - In der App wird das Profil auch über einen Direktlink nicht angezeigt.
+- **Schutz vor Abzocke im Chat** (`src/lib/safety.ts`):
+  - Zahlungen außerhalb der Plattform werden blockiert (Vorkasse, IBAN, Paysafecard, Krypto, PayPal Freunde).
+  - Bei Kontaktdaten (Telefon, E-Mail, Messenger) erscheint eine Warnung mit Bestätigung.
+  - Eingehende Nachrichten mit solchen Inhalten bekommen einen Warnhinweis.
+- **Wortfilter** für Anbieterinnen und **Gesicht verbergen** im Live-Stream.
+- **Ausgabenlimit pro Monat:** Senken wirkt sofort, Erhöhen erst nach 24 Stunden (Schutz vor Impulskäufen). Durchgesetzt wird es serverseitig in `spend_tokens()`.
+
+**Finden:**
+- **Gespeicherte Suchen** mit Benachrichtigung bei neuen Treffern.
+- **Paare** und **Divers & Trans** bei der Personensuche.
+- **Merkmale-Filter** (Tattoos, Piercings, Nichtraucher:in, Raucher:in).
+
+**Umsatz für Anbieterinnen:**
+- **Sneak Peek:** 10 Sekunden in eine laufende Private Show schauen.
+- **Snapshot:** Bild aus der Show kaufen, landet im Konto unter Bestellungen.
+- **Abo-Aktionen:** Rabatt auf den ersten Monat für Neue, Ehemalige oder alle. Die Abrechnung berechnet den Preis selbst.
+- **Kampagnen-Links** mit Zählung von Klicks und Anmeldungen. Zähler lassen sich nur per `track_campaign()` erhöhen.
+- **Statistik:** Einnahmen der letzten 8 Wochen, Treffen, Kampagnen, Umwandlung.
+- **Live-Aufzeichnung** in die Mediathek, nur mit Zustimmungs-Schalter.
+
+**Wachstum:**
+- **Stadtseiten** `/stadt/<stadt>`:
+  - Server-gerendert, für Suchmaschinen lesbar.
+  - Neutraler Text mit echten Zahlen. Profile erst nach der Altersprüfung (JMStV).
+  - `sitemap.xml` und `robots.txt` dazu. Indexierung nur mit `NEXT_PUBLIC_ALLOW_INDEXING=true`.
+- **App für den Startbildschirm (PWA):**
+  - Manifest und Service Worker, Installieren-Knopf im Konto, Anleitung für iPhone.
+  - Gespeichert werden nur Programm- und Design-Dateien, nie Seiten, Profile oder Chats.
+
+Datenbank: `supabase/migrations/0006_trust_availability_growth.sql`. Tests: `supabase/tests/30_trust_limits.sql` und `e2e/features.mts`.
 
 ## Sicherheit & Datenschutz
 

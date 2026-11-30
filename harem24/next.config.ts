@@ -18,6 +18,8 @@ const csp = [
   "font-src 'self' data:",
   ["connect-src 'self' https://api.pwnedpasswords.com", supabase, supabase.replace(/^https/, "wss"), livekit].filter(Boolean).join(" "),
   "frame-src 'none'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -54,6 +56,8 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex" }] },
+      // Service Worker immer frisch laden, damit Updates sofort ankommen
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
     ];
   },
 };
