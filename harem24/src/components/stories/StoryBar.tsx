@@ -8,8 +8,8 @@ import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { ProfileVisual } from "../ProfileVisual";
 
-const RAINBOW = "conic-gradient(from 210deg, #e91e63, #ff7aa8, #f06292, #e91e63)";
-const GOLD = "conic-gradient(from 210deg, #f0d48f, #d4a64a, #b8872f, #f0d48f)";
+const RAINBOW = "conic-gradient(from 210deg, #a846a8, #d98ad9, #c05ac0, #a846a8)";
+const GOLD = "conic-gradient(from 210deg, #d6c78f, #b6a05a, #93803f, #d6c78f)";
 
 /** Instagram-artige Story-Leiste: Highlights → Harem24-Auswahl → Favoriten */
 export function StoryBar() {
@@ -37,7 +37,7 @@ export function StoryBar() {
               aria-label={`Story von ${p.displayName}${ring === "highlight" ? " (Empfohlen)" : ""}${unseen ? ", neu" : ""}`}
             >
               <span
-                className={cn("relative grid h-[4.25rem] w-[4.25rem] place-items-center rounded-full p-[3px] transition duration-200 group-hover:scale-105 sm:h-[4.75rem] sm:w-[4.75rem]", !bg && "bg-[#e3d5dc]", ring === "highlight" && !unseen && "opacity-60")}
+                className={cn("relative grid h-[4.25rem] w-[4.25rem] place-items-center rounded-full p-[3px] transition duration-200 group-hover:scale-105 sm:h-[4.75rem] sm:w-[4.75rem]", !bg && "bg-[#e2d4e2]", ring === "highlight" && !unseen && "opacity-60")}
                 style={bg ? { background: bg } : undefined}
               >
                 <span className="block h-full w-full rounded-full bg-base p-[2.5px]">

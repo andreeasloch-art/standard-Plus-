@@ -27,11 +27,11 @@ export function AgeGate() {
         className="pointer-events-none absolute inset-0 opacity-60"
         style={{
           background:
-            "radial-gradient(50% 40% at 20% 10%, #ff2e8833, transparent), radial-gradient(40% 40% at 90% 90%, #8b5cf633, transparent)",
+            "radial-gradient(50% 40% at 20% 10%, #c05ac033, transparent), radial-gradient(40% 40% at 90% 90%, #b6a05a33, transparent)",
         }}
       />
       <div className="glass relative w-full max-w-md rounded-3xl p-7">
-        <Logo className="text-3xl" />
+        <Logo className="h-14" />
         <h1 className="mt-6 font-serif text-2xl">Nur für Erwachsene (18+)</h1>
         <p className="mt-2 text-sm text-muted">
           Diese Plattform enthält Inhalte, die nach dem Jugendmedienschutz-Staatsvertrag (JMStV) nur Erwachsenen

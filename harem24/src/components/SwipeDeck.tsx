@@ -106,7 +106,7 @@ export function SwipeDeck({ inSheet = false }: { inSheet?: boolean }) {
           <Star className="h-6 w-6 fill-gold" />
           <span className="absolute -bottom-5 text-[10px] text-muted">{SUPER_LIKE_TOKENS} T</span>
         </button>
-        <button onClick={() => act("right")} className="grid h-16 w-16 place-items-center rounded-full bg-magenta text-white shadow-[0_0_30px_-4px_#ff2e88] transition active:scale-90" aria-label="Interesse / Favorit">
+        <button onClick={() => act("right")} className="grid h-16 w-16 place-items-center rounded-full bg-magenta text-white shadow-[0_0_30px_-4px_#a846a8] transition active:scale-90" aria-label="Interesse / Favorit">
           <Heart className="h-8 w-8 fill-white" />
         </button>
         {top && (

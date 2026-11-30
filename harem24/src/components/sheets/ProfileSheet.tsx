@@ -154,7 +154,7 @@ function Action({
   const tones = {
     magenta: "bg-magenta text-white shadow-[0_0_24px_-6px_var(--color-magenta)]",
     violet: "bg-violet text-white",
-    gold: "bg-[linear-gradient(135deg,#f6e2b5,#e8c27a_50%,#cfa159)] text-[#22140a]",
+    gold: "bg-[linear-gradient(135deg,#d6c78f,#b6a05a_50%,#9c8644)] text-[#2b2b2b]",
     ghost: "bg-ink/8 text-ink border border-ink/10",
   };
   return (

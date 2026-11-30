@@ -39,7 +39,7 @@ export function ProfileTile({ profile, onOpen }: { profile: Profile; onOpen?: ()
       }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className="group block rounded-2xl bg-white p-1.5 ring-1 ring-line transition duration-200 hover:-translate-y-1 hover:shadow-[0_16px_36px_-18px_rgb(233_30_99_/_0.45)] hover:ring-2 hover:ring-magenta focus-visible:ring-2 focus-visible:ring-magenta"
+      className="group block rounded-2xl bg-white p-1.5 ring-1 ring-line transition duration-200 hover:-translate-y-1 hover:shadow-[0_16px_36px_-18px_rgb(168_70_168_/_0.45)] hover:ring-2 hover:ring-magenta focus-visible:ring-2 focus-visible:ring-magenta"
     >
       <div className={cn("relative overflow-hidden rounded-xl", profile.vip && "ring-2 ring-champagne")}>
         <ProfileVisual profile={profile} animated={hover && isLive} className="aspect-[3/4] w-full transition-transform duration-500 group-hover:scale-[1.03]" />

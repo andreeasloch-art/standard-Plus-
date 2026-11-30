@@ -1,7 +1,7 @@
 # Harem24.com
 
 Premium-Plattform ab 18, die einen Escort-Marktplatz, Live-Cam & bezahlten Chat sowie Abo-/PPV-Inhalte vereint.
-Design: **Nur hell** – Weiß `#FFFFFF`, Karten Zartrosa-Creme `#FFF5F8`, Pink `#E91E63` (Buttons, Live, Story-Ring), helles Gold `#D4A64A` (VIP, Gesponsert, Boost), Grün `#22C55E` (online), Text `#2B2B2B` / `#8A8A8A`, Linien `#F0E4E9`. Pop-ups weiß mit weichem Schatten und 16 px Ecken. Farben als Tokens in `src/app/globals.css`.
+Design: **Nur hell, Farben aus dem Harem24-Logo** – Weiß, zarte Orchidee-Flächen `#FBF4FB`, Hauptakzent Orchidee `#A846A8` (Buttons, Live, Story-Ring, Trinkgeld), helle Orchidee `#C05AC0`, Logo-Gold `#B6A05A` (VIP, Gesponsert, Boost; als Schrift `#85702F`), Grün `#22C55E` (online). Logo in der Kopfzeile (`src/assets/harem24-logo.png`), Silhouette als Browser-Icon (`src/app/icon.png`). Farben als Tokens in `src/app/globals.css`.
 
 **Startseite** (Struktur wie ein Escort-Verzeichnis, aber aufgeräumt): Kopfzeile mit Logo, „Land & Stadt“ (Pop-up Europa/Weltweit mit Profilzahl je Stadt, Profile auf Tour zählen am Reiseziel), Login/Registrieren, Sprache (DE/EN für die Bedienelemente), Wallet. Darunter Story-Leiste, Schnellfilter-Chips (Verifiziert · Neu · Mit Video · Mit Bewertungen · Unabhängig · Auf Tour · Heute frei), Filter-Seitenleiste von links mit einklappbaren Gruppen (Alter/Preis/Größe als Doppel-Schieberegler, Haarfarbe, Figur, Service, Sprachen, Herkunft, Reisebereitschaft – jeweils mit Trefferzahl), Raster 2/3/4–5 Spalten, „Mehr laden“. Logik: `src/lib/filters.ts`, Texte: `src/lib/i18n.ts`.
 

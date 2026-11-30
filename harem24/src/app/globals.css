@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  /* Nur hell: Weiß, Zartrosa-Creme, Pink, helles Gold */
+  /* Nur hell – Farben aus dem Harem24-Logo: Orchidee-Violett + Gold auf Weiß */
   --color-base: #ffffff;
-  --color-base-2: #fff5f8;
-  --color-base-3: #fdeaf1;
-  --color-line: #f0e4e9;
-  --color-magenta: #e91e63;
-  --color-violet: #ad1457;
-  --color-champagne: #d4a64a; /* Gold-Flächen: VIP, Gesponsert, Boost */
-  --color-gold: #a57a22; /* Gold als Schrift – auf Weiß lesbar */
+  --color-base-2: #fbf4fb; /* zarte Orchidee-Fläche */
+  --color-base-3: #f4e6f4;
+  --color-line: #eedcee;
+  --color-magenta: #a846a8; /* Hauptakzent: Orchidee (Logo „24“ / „.com“) */
+  --color-orchid: #c05ac0; /* hellere Orchidee (Logo-Silhouette) */
+  --color-violet: #7e3282; /* dunkle Orchidee für Zweitaktionen */
+  --color-champagne: #b6a05a; /* Logo-Gold: VIP, Gesponsert, Boost */
+  --color-gold: #85702f; /* Gold als Schrift – auf Weiß lesbar */
   --color-online: #22c55e;
   --color-ink: #2b2b2b;
   --color-muted: #8a8a8a;
@@ -20,8 +21,8 @@
   --color-sky-400: #0ea5e9;
   --color-red-300: #b91c1c;
   --color-red-400: #dc2626;
-  --color-violet-200: #ad1457;
-  --color-violet-300: #ad1457;
+  --color-violet-200: #7e3282;
+  --color-violet-300: #7e3282;
   --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
   --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
   --radius-pop: 16px;
@@ -33,9 +34,9 @@
   --color-base-2: #222222;
   --color-base-3: #2b2b2b;
   --color-line: #3a3a3a;
-  --color-magenta: #ff4d85;
-  --color-gold: #e6c47a;
-  --color-violet: #e91e63;
+  --color-magenta: #e08ae0;
+  --color-gold: #d8c88e;
+  --color-violet: #c05ac0;
   --color-ink: #ffffff;
   --color-muted: #d4d4d4;
   --color-emerald-200: #86efac;
@@ -45,8 +46,8 @@
   --color-sky-400: #38bdf8;
   --color-red-300: #fca5a5;
   --color-red-400: #f87171;
-  --color-violet-200: #f9a8c4;
-  --color-violet-300: #f9a8c4;
+  --color-violet-200: #ecc0ec;
+  --color-violet-300: #ecc0ec;
 }
 
 :root {
@@ -87,7 +88,7 @@ body {
     color: var(--color-ink);
     background: #ffffff;
     border: 1px solid var(--color-line);
-    box-shadow: 0 24px 60px -20px rgb(43 43 43 / 0.28), 0 4px 14px -6px rgb(233 30 99 / 0.12);
+    box-shadow: 0 24px 60px -20px rgb(43 43 43 / 0.28), 0 4px 14px -6px rgb(168 70 168 / 0.12);
   }
   .card {
     background: var(--color-base-2);
@@ -123,7 +124,7 @@ body {
     box-shadow: 0 0 32px -2px color-mix(in srgb, var(--color-magenta) 80%, transparent);
   }
   .btn-gold {
-    background: linear-gradient(135deg, #e8c77f, #d4a64a 55%, #be9038);
+    background: linear-gradient(135deg, #d6c78f, #b6a05a 55%, #9c8644);
     color: #2b2b2b;
   }
   .btn-violet {
@@ -265,7 +266,7 @@ body {
   border-radius: 9999px;
   background: #fff;
   border: 2px solid var(--color-magenta);
-  box-shadow: 0 2px 8px rgb(233 30 99 / 0.3);
+  box-shadow: 0 2px 8px rgb(168 70 168 / 0.3);
   cursor: grab;
 }
 .range-dual input[type="range"]::-moz-range-thumb {
@@ -278,7 +279,7 @@ body {
   cursor: grab;
 }
 .range-dual input[type="range"]:focus-visible::-webkit-slider-thumb {
-  outline: 3px solid rgb(233 30 99 / 0.35);
+  outline: 3px solid rgb(168 70 168 / 0.35);
 }
 
 /* Trinkgeld-Animation: Herzen steigen auf */

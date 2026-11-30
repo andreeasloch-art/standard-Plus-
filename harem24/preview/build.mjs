@@ -33,6 +33,7 @@ const js = await build({
     "process.env.NEXT_PUBLIC_SUPABASE_URL": '""',
     "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": '""',
   },
+  loader: { ".png": "dataurl" },
   logLevel: "warning",
 });
 
@@ -41,6 +42,7 @@ execFileSync(join(root, "node_modules/.bin/tailwindcss"), ["-i", join(root, "src
 let css = readFileSync(join(tmp, "out.css"), "utf8");
 // Dunkle Tokens nur für Bild-Overlays, nie für die ganze Seite (Host kann data-theme am Wurzelelement setzen)
 css = css.replace(/\[data-theme=("?)dark\1\]/g, ':not(:root)[data-theme="dark"]');
+const iconData = "data:image/png;base64," + readFileSync(join(root, "src/app/icon.png")).toString("base64");
 const code = js.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 
 const html = `<!doctype html>
@@ -63,6 +65,7 @@ const html = `<!doctype html>
 </html>`;
 const fragment = `<title>Harem24 Vorschau</title>
 <meta name="theme-color" content="#FFFFFF" />
+<link rel="icon" href="${iconData}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" />

@@ -304,7 +304,7 @@ function Games({ profileId, disabled, onResult }: { profileId: string; disabled:
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const seg = 360 / WHEEL_ACTIONS.length;
-  const colors = ["#e91e63", "#d4a64a", "#f48fb1", "#ad1457"];
+  const colors = ["#a846a8", "#b6a05a", "#c05ac0", "#7e3282"];
 
   const spin = () => {
     if (!user) return open({ t: "wallet" });

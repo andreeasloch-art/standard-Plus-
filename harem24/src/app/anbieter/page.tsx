@@ -80,7 +80,7 @@ export default function ProviderDashboard() {
       {/* Boost */}
       <button
         onClick={() => open({ t: "dash", panel: "boost" })}
-        className="group relative flex w-full items-center justify-between overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#f6e2b5] via-[#e8c27a] to-[#b07a2c] p-6 text-left text-[#22140a] transition duration-200 hover:-translate-y-1 sm:p-7"
+        className="group relative flex w-full items-center justify-between overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#e3d7a8] via-[#b6a05a] to-[#8a7538] p-6 text-left text-[#22140a] transition duration-200 hover:-translate-y-1 sm:p-7"
       >
         <span>
           <span className="block font-serif text-3xl">Boost</span>

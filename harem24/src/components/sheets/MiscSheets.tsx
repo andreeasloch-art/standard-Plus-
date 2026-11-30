@@ -168,7 +168,7 @@ export function MatchSheet({ id, depth }: { id: string; depth: number }) {
   return (
     <Sheet depth={depth} size="sm" header={<div className="h-6" />} label="Ihr passt zusammen">
       <div className="pb-2 text-center">
-        <p className="font-serif text-4xl italic text-magenta drop-shadow-[0_0_24px_#ff2e8866]">Ihr passt zusammen</p>
+        <p className="font-serif text-4xl italic text-magenta drop-shadow-[0_0_24px_#c05ac066]">Ihr passt zusammen</p>
         <div className="mt-6 flex items-center justify-center">
           <div className="grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-violet to-magenta font-serif text-4xl text-white ring-4 ring-base-2">{user?.username[0]?.toUpperCase()}</div>
           <ProfileVisual profile={profile} className="-ml-5 h-24 w-24 rounded-full ring-4 ring-magenta" />
