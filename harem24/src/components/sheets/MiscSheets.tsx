@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { CalendarDays, Coins, Lock, MessageCircle, Search, Sparkles } from "lucide-react";
-import { DEMO_PROFILES, getProfile } from "@/lib/demo-data";
-import { OFFER_LABELS, TOKEN_PACKAGES } from "@/lib/config";
+import { useState } from "react";
+import { CalendarDays, Coins, Lock, MessageCircle, Sparkles } from "lucide-react";
+import { getProfile } from "@/lib/demo-data";
+import { TOKEN_PACKAGES } from "@/lib/config";
 import { BILLING_DESCRIPTOR, PAYMENT_PROVIDERS, createCheckout, type PaymentProviderId } from "@/lib/payments";
-import { DEMO_PRODUCTS, subscriptionTokens } from "@/lib/shop";
+import { subscriptionTokens } from "@/lib/shop";
 import { hasTrial, loyaltyOf, SUB_PLANS } from "@/lib/extras";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
@@ -16,63 +16,6 @@ import { ProfileVisual } from "../ProfileVisual";
 import { SwipeDeck } from "../SwipeDeck";
 import { ReportDialog } from "../ReportDialog";
 
-/* ───────────── Suche ───────────── */
-export function SearchSheet({ depth }: { depth: number }) {
-  const [q, setQ] = useState("");
-  const open = useUI((s) => s.open);
-  const blocked = useStore((s) => s.blocked);
-  const term = q.trim().toLowerCase();
-  const results = useMemo(() => {
-    if (!term) return { profiles: [], products: [] };
-    const profiles = DEMO_PROFILES.filter(
-      (p) =>
-        !blocked.includes(p.id) &&
-        [p.displayName, p.city, p.region, ...p.languages, ...p.offers.map((o) => OFFER_LABELS[o])].some((x) => x.toLowerCase().includes(term)),
-    ).slice(0, 12);
-    const products = DEMO_PRODUCTS.filter((p) => p.title.toLowerCase().includes(term)).slice(0, 6);
-    return { profiles, products };
-  }, [term, blocked]);
-
-  const header = (
-    <div className="px-4 pb-3 pt-4 pr-14">
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
-        <input autoFocus className="input !rounded-full !py-3 !pl-12 text-base" placeholder="Name, Stadt, Sprache, Angebot …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Suche" />
-      </div>
-    </div>
-  );
-
-  return (
-    <Sheet header={header} size="md" depth={depth} label="Suche">
-      {!term && <p className="py-10 text-center text-sm text-muted">z. B. „Berlin“, „Begleitung“, „Französisch“</p>}
-      {term && !results.profiles.length && !results.products.length && <p className="py-10 text-center text-muted">Keine Treffer</p>}
-      <ul className="space-y-1">
-        {results.profiles.map((p) => (
-          <li key={p.id}>
-            <button onClick={() => open({ t: "profile", id: p.id })} className="flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-ink/5">
-              <ProfileVisual profile={p} className="h-12 w-12 shrink-0 rounded-full" />
-              <span className="min-w-0 flex-1">
-                <b>{p.displayName}</b>
-                <span className="block truncate text-xs text-muted">{p.city} · {p.offers.map((o) => OFFER_LABELS[o]).join(", ")}</span>
-              </span>
-              {p.status === "live" && <span className="chip !border-0 !bg-magenta text-white">Live</span>}
-            </button>
-          </li>
-        ))}
-        {results.products.map((p) => (
-          <li key={p.id}>
-            <button onClick={() => open({ t: "profile", id: p.profileId, tab: "shop", productId: p.id })} className="flex w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-ink/5">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gold/15 text-gold"><Coins className="h-5 w-5" /></span>
-              <span><b>{p.title}</b><span className="block text-xs text-muted">{getProfile(p.profileId)?.displayName} · {p.tokens} Tokens</span></span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Sheet>
-  );
-}
-
-/* ───────────── Wallet / Aufladen ───────────── */
 export function WalletSheet({ depth }: { depth: number }) {
   const user = useStore((s) => s.user);
   const balance = useStore((s) => s.balance);

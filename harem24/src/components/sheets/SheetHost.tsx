@@ -7,7 +7,8 @@ import { useStore } from "@/lib/store";
 import { ProfileSheet } from "./ProfileSheet";
 import { CategorySheet } from "./CategorySheet";
 import { LiveRoomSheet } from "./LiveRoomSheet";
-import { MatchSheet, ReportSheet, SearchSheet, SubscribeSheet, SwipeSheet, WalletSheet } from "./MiscSheets";
+import { MatchSheet, ReportSheet, SubscribeSheet, SwipeSheet, WalletSheet } from "./MiscSheets";
+import { SearchSheet } from "./SearchSheet";
 import { DashPanelSheet } from "./DashPanels";
 import { StoryViewer } from "../stories/StoryViewer";
 import { FilterSheet, LocationSheet } from "./HomeSheets";
@@ -58,7 +59,7 @@ export function SheetHost() {
           case "subscribe":
             return <SubscribeSheet key={k} id={s.id} depth={i} />;
           case "search":
-            return <SearchSheet key={k} depth={i} />;
+            return <SearchSheet key={k} depth={i} step={s.step} />;
           case "wallet":
             return <WalletSheet key={k} depth={i} />;
           case "swipe":

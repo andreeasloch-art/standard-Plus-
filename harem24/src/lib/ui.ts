@@ -11,7 +11,7 @@ export type SheetSpec =
   | { t: "profile"; id: string; tab?: ProfileTab; productId?: string }
   | { t: "swipe" }
   | { t: "wallet" }
-  | { t: "search" }
+  | { t: "search"; step?: "wo" | "was" | "wann" | "wer" }
   | { t: "live"; id: string }
   | { t: "match"; id: string }
   | { t: "report"; id: string }

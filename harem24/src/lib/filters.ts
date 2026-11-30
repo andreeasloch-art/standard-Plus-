@@ -7,6 +7,8 @@ import type { Profile } from "./types";
 import { productsOf } from "./shop";
 import { minPrice } from "./utils";
 import { activeTourOf, duoPartnerOf } from "./extras";
+import { dayState } from "./bookings";
+import { normalize } from "./search";
 
 export type QuickKey = "verified" | "new" | "video" | "reviews" | "independent" | "tour" | "today" | "recent";
 export const QUICK_KEYS: QuickKey[] = ["verified", "new", "video", "reviews", "independent", "tour", "today", "recent"];
@@ -16,9 +18,19 @@ export const SERVICE_KEYS: ServiceKey[] = ["erotik", "begleitung", "travel", "su
 
 export type GroupKey = "hair" | "figure" | "service" | "language" | "origin" | "travel";
 
+/** Rubrik der Suche („Was suchst du?“) */
+export type CategoryKey = "" | "erotik" | "begleitung" | "travel" | "sugar" | "live" | "shop" | "agenturen";
+export const CATEGORY_KEYS: Exclude<CategoryKey, "">[] = ["erotik", "begleitung", "travel", "sugar", "live", "shop", "agenturen"];
+/** „Wann?“: "" = jederzeit, today, tomorrow, weekend oder ein Datum (YYYY-MM-DD) */
+export type WhenKey = string;
+
 export interface HomeFilters {
   country: string; // "" = alle
   city: string; // "" = alle Städte im Land
+  category: CategoryKey;
+  gender: "" | "frau" | "mann" | "divers";
+  when: WhenKey;
+  q: string; // Name oder Stichwort
   quick: QuickKey[];
   age: [number, number];
   price: [number, number];
@@ -36,6 +48,10 @@ export const BOUNDS = { age: [18, 60] as [number, number], price: [0, 1000] as [
 export const DEFAULT_HOME_FILTERS: HomeFilters = {
   country: "",
   city: "",
+  category: "",
+  gender: "",
+  when: "",
+  q: "",
   quick: [],
   age: BOUNDS.age,
   price: BOUNDS.price,
@@ -155,6 +171,7 @@ export function matches(p: Profile, f: HomeFilters, except?: GroupKey, ctx?: Mat
     if (f.city ? !locs.some((l) => l.city === f.city) : !locs.some((l) => l.country === f.country)) return false;
   }
   if (!f.quick.every((k) => quickMatch(p, k, ctx))) return false;
+  if (!searchMatch(p, f)) return false;
   if (!inRange(p.age, f.age, BOUNDS.age)) return false;
   const price = minPrice(p);
   if (price > 0 && !inRange(price, f.price, BOUNDS.price)) return false;
@@ -169,6 +186,52 @@ export function matches(p: Profile, f: HomeFilters, except?: GroupKey, ctx?: Mat
     if (g === "service" ? !sel.every((s) => vals.includes(s)) : !sel.some((s) => vals.includes(s))) return false;
   }
   return true;
+}
+
+/** Rubrik, Geschlecht, Zeitpunkt und Stichwort aus der Suche */
+export function searchMatch(p: Profile, f: Pick<HomeFilters, "category" | "gender" | "when" | "q">) {
+  if (f.category && f.category !== "agenturen") {
+    if (f.category === "live" ? p.status !== "live" : f.category === "shop" ? productsOf(p.id).length === 0 : !p.offers.includes(f.category)) return false;
+  }
+  if (f.category === "agenturen" && p.independent) return false;
+  if (f.gender && p.gender !== f.gender) return false;
+  if (f.when && !availableOn(p, f.when)) return false;
+  if (f.q.trim()) {
+    const q = normalize(f.q);
+    const hay = [p.displayName, p.headline, p.city, p.origin, ...p.languages].map(normalize);
+    if (!hay.some((h) => h.includes(q))) return false;
+  }
+  return true;
+}
+
+/** Verfügbarkeit an einem Tag (Kalender der Anbieter:in) */
+export function availableOn(p: Profile, when: WhenKey) {
+  const offsets = whenOffsets(when);
+  return offsets.some((o) => {
+    if (o === 0 && ["available_today", "online", "live"].includes(p.status)) return true;
+    return dayState(p, o) === "frei";
+  });
+}
+
+export function whenOffsets(when: WhenKey): number[] {
+  if (!when) return [];
+  if (when === "today") return [0];
+  if (when === "tomorrow") return [1];
+  if (when === "weekend") {
+    const d = new Date().getDay(); // 0 = So
+    const toSat = (6 - d + 7) % 7;
+    return d === 0 ? [0] : [toSat, toSat + 1];
+  }
+  const t = new Date(when + "T00:00:00");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const o = Math.round((t.getTime() - today.getTime()) / 864e5);
+  return o >= 0 ? [o] : [];
+}
+
+/** Anzahl aktiver Suchangaben (Wo/Was/Wann/Wen) */
+export function activeSearchCount(f: HomeFilters) {
+  return [f.country || f.city, f.category, f.when, f.gender || f.q].filter(Boolean).length;
 }
 
 /** Optionen einer Gruppe mit Trefferzahl (facettiert) */

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, CalendarDays, ChevronDown, Coins, Compass, Globe, Home, LayoutDashboard, MapPin, MessageCircle, Plus, Search, User as UserIcon } from "lucide-react";
+import { Bell, CalendarDays, Coins, Compass, Globe, Home, LayoutDashboard, MessageCircle, Plus, Search, User as UserIcon } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import { DEMO_PROFILES } from "@/lib/demo-data";
 import { LANGS, useT } from "@/lib/i18n";
 import { scheduleOf } from "@/lib/extras";
 import { AgeGate } from "./AgeGate";
+import { SearchPill } from "./SearchPill";
 import { Logo } from "./Logo";
 import { SheetHost } from "./sheets/SheetHost";
 
@@ -52,22 +53,15 @@ function TopBar() {
   const pathname = usePathname();
   const user = useStore((s) => s.user);
   const balance = useStore((s) => s.balance);
-  const f = useStore((s) => s.homeFilters);
   const open = useUI((s) => s.open);
   const { t } = useT();
-  const loc = f.city ? `${f.country} · ${f.city}` : f.country || t("allLocations");
 
   return (
     <header className={cn("sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur-md", pathname.startsWith("/chat/") && "hidden lg:block")}>
-      <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[auto_1fr_auto] md:h-[76px] items-center gap-3 px-4 sm:px-6">
         <Logo className="h-9 sm:h-11" />
         <div className="flex justify-center">
-          <button onClick={() => open({ t: "location" })} className="hidden items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm shadow-sm transition hover:border-magenta/60 md:flex" aria-label={t("location")}>
-            <MapPin className="h-4 w-4 text-magenta" />
-            <span className="text-muted">{t("location")}:</span>
-            <span className="max-w-56 truncate font-semibold">{loc}</span>
-            <ChevronDown className="h-4 w-4 text-muted" />
-          </button>
+          <SearchPill variant="desktop" />
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2">
           {!user && (

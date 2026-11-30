@@ -47,6 +47,14 @@ Alle Profile sind erfundene Demo-Datensätze, als „Demo“ gekennzeichnet und 
 
 Code: `src/lib/ui.ts` (Pop-up-Stack mit History), `src/components/sheet/Sheet.tsx`, `src/components/sheets/*`.
 
+### Suche im Airbnb-Stil
+- Suchleiste oben (Desktop mit vier Feldern, mobil als eine Pille): **Wo? · Was suchst du? · Wann? · Wen?**. Jedes Feld öffnet die Suche direkt beim passenden Schritt.
+- **Wo?**: Autovervollständigung für Städte und Länder, auch mit englischen oder anderen Namen (Munich, Vienna, Zurich …), Umlaute egal, Pfeiltasten und Enter, Trefferzahl je Ort.
+- **Was?**: Rubriken (Escort, Begleitung, Travel, Sugar, Live, Content & Shop, Agenturen & Clubs) mit Trefferzahl.
+- **Wann?**: Jederzeit, Heute, Morgen, Wochenende oder ein Datum, geprüft gegen den Kalender der Anbieter:innen.
+- **Wen?**: Geschlecht, Alter, Name oder Stichwort mit Namensvorschlägen.
+- Der Knopf unten zeigt live, wie viele Profile die Auswahl ergibt. Logik: `src/lib/search.ts`, `searchMatch()` in `src/lib/filters.ts`.
+
 ## Klickbare Vorschau ohne Server
 
 `npm run preview:build` erzeugt `preview/harem24-vorschau.html`: die komplette App als **eine** HTML-Datei (Hash-Routing, API-Aufrufe lokal beantwortet, Demo-Hinweis oben). Mit `-- <datei> --artifact` entsteht eine Variante zum Einbetten in eine bestehende Seite.

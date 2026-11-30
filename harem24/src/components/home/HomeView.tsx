@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, MapPin, SlidersHorizontal, X } from "lucide-react";
+import { Building2, SlidersHorizontal, X } from "lucide-react";
 import { AGENCIES } from "@/lib/extras";
 import { DEMO_PROFILES } from "@/lib/demo-data";
-import { activeFilterCount, matches, QUICK_KEYS, type QuickKey } from "@/lib/filters";
+import { activeFilterCount, activeSearchCount, COUNTRIES, matches, QUICK_KEYS, type QuickKey } from "@/lib/filters";
 import { useT, type I18nKey } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn, rank } from "@/lib/utils";
 import { ProfileTile } from "../ProfileTile";
+import { SearchPill } from "../SearchPill";
 import { StoryBar } from "../stories/StoryBar";
 
 const PAGE = 12;
@@ -23,8 +24,11 @@ export function HomeView() {
   const set = useStore((s) => s.setHomeFilters);
   const reset = useStore((s) => s.resetHomeFilters);
   const [limit, setLimit] = useState(PAGE);
-  const [view, setView] = useState<"profiles" | "agencies">("profiles");
-  const agencies = AGENCIES.filter((a) => !f.city || a.city === f.city);
+  // Agenturen-Ansicht ergibt sich aus der Rubrik der Suche
+  const view: "profiles" | "agencies" = f.category === "agenturen" ? "agencies" : "profiles";
+  const setView = (k: typeof view) => set({ category: k === "agencies" ? "agenturen" : f.category === "agenturen" ? "" : f.category });
+  const countryCities = COUNTRIES.find((c) => c.name === f.country)?.cities;
+  const agencies = AGENCIES.filter((a) => (f.city ? a.city === f.city : !countryCities || countryCities.includes(a.city)));
 
   const results = useMemo(
     () => {
@@ -42,6 +46,10 @@ export function HomeView() {
 
   return (
     <div className="space-y-5 pt-4">
+      <div className="md:hidden">
+        <SearchPill variant="mobile" />
+      </div>
+
       <StoryBar />
 
       {/* Filterzeile */}
@@ -49,9 +57,6 @@ export function HomeView() {
         <button onClick={() => open({ t: "filters" })} className="btn btn-ghost relative shrink-0 !rounded-xl !px-3.5" aria-label={t("filter")}>
           <SlidersHorizontal className="h-4 w-4" /> <span className="hidden sm:inline">{t("filter")}</span>
           {filterCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-magenta px-1 text-[11px] font-bold text-white">{filterCount}</span>}
-        </button>
-        <button onClick={() => open({ t: "location" })} className="btn btn-ghost shrink-0 !rounded-xl !px-3 md:hidden" aria-label={t("location")}>
-          <MapPin className="h-4 w-4 text-magenta" /> <span className="max-w-24 truncate">{locationLabel}</span>
         </button>
         <div className="-mr-4 flex gap-2 overflow-x-auto pr-4 scrollbar-none sm:mr-0 sm:pr-0" role="group" aria-label="Schnellfilter">
           {QUICK_KEYS.map((k) => {
@@ -87,7 +92,7 @@ export function HomeView() {
           {f.city || f.country ? <> · <button className="text-ink underline-offset-2 hover:underline" onClick={() => open({ t: "location" })}>{locationLabel}</button></> : null}
           <span className="ml-2 text-[11px] uppercase tracking-wider">Demo</span>
         </span>
-        {activeFilterCount(f) > 0 && (
+        {activeFilterCount(f) + activeSearchCount(f) > 0 && (
           <button onClick={reset} className="flex items-center gap-1 text-magenta"><X className="h-3.5 w-3.5" /> {t("reset")}</button>
         )}
       </div>
