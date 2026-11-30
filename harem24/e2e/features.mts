@@ -1,3 +1,5 @@
+/* Testskript: Playwright-Objekte und Store-Zustand sind hier bewusst lose typisiert */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createRequire } from 'module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
 /** Neue Funktionen: Verfügbarkeit, Vertrauen, Geo-Blocking, Abzock-Schutz, Limit, gespeicherte Suchen, Show-Extras, Aktionen, Kampagnen */
 const B = process.env.E2E_URL ?? 'http://localhost:3000'; const D = '[role=dialog]';
