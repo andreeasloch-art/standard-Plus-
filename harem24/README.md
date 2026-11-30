@@ -47,6 +47,10 @@ Alle Profile sind erfundene Demo-Datensätze, als „Demo“ gekennzeichnet und 
 
 Code: `src/lib/ui.ts` (Pop-up-Stack mit History), `src/components/sheet/Sheet.tsx`, `src/components/sheets/*`.
 
+## Klickbare Vorschau ohne Server
+
+`npm run preview:build` erzeugt `preview/harem24-vorschau.html`: die komplette App als **eine** HTML-Datei (Hash-Routing, API-Aufrufe lokal beantwortet, Demo-Hinweis oben). Mit `-- <datei> --artifact` entsteht eine Variante zum Einbetten in eine bestehende Seite.
+
 ## Was Stufe 1 enthält
 
 | Bereich | Route | Inhalt |
