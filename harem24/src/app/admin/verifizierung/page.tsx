@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { ShieldAlert } from "lucide-react";
 import { getProfile } from "@/lib/demo-data";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -11,6 +13,25 @@ import { cn } from "@/lib/utils";
  * Dokumente via kurzlebiger signierter URLs, Audit-Log jeder Entscheidung.
  */
 export default function AdminVerificationPage() {
+  const user = useStore((s) => s.user);
+  const session = useStore((s) => s.session);
+  const hydrated = useStore((s) => s.hydrated);
+  if (!hydrated) return null;
+  // Produktion: middleware.ts lässt nur Accounts aus `staff` mit Zwei-Faktor (aal2) durch.
+  // Demo: mindestens angemeldet und mit aktiver Zwei-Faktor-Anmeldung.
+  if (!user || !session?.mfa)
+    return (
+      <div className="card mx-auto mt-6 max-w-md space-y-3 p-6 text-center">
+        <ShieldAlert className="mx-auto h-10 w-10 text-magenta" />
+        <h1 className="font-serif text-2xl">Kein Zugriff</h1>
+        <p className="text-sm text-muted">Der Moderationsbereich ist nur für Moderator:innen. Sie müssen mit Zwei-Faktor angemeldet sein.</p>
+        <Link href={user ? "/konto#sicherheit" : "/anmelden?next=/admin/verifizierung"} className="btn btn-primary">{user ? "Zwei-Faktor einrichten" : "Anmelden"}</Link>
+      </div>
+    );
+  return <AdminQueue />;
+}
+
+function AdminQueue() {
   const submissions = useStore((s) => s.submissions);
   const reports = useStore((s) => s.reports);
   const review = useStore((s) => s.reviewSubmission);
@@ -20,7 +41,7 @@ export default function AdminVerificationPage() {
     <div className="mx-auto max-w-5xl space-y-8 py-4">
       <div>
         <h1 className="font-serif text-3xl">Admin · Verifizierung</h1>
-        <p className="text-sm text-muted">Demo-Ansicht ohne Rollenprüfung. In Produktion nur für Moderator:innen.</p>
+        <p className="text-sm text-muted">Demo-Ansicht. In Produktion nur für Konten mit Moderator-Rolle; jede Entscheidung landet im Audit-Log.</p>
       </div>
 
       <section>

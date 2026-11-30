@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardPost, readJson } from "@/lib/server/guard";
 
 /**
  * Anzahlung autorisieren (Reservierung, noch kein Einzug).
@@ -6,7 +7,9 @@ import { NextResponse } from "next/server";
  * Datensatz in `booking_payments` (state=authorized). Capture bei Bestätigung, Void bei Ablehnung/Ablauf.
  */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { provider?: string; eur?: number } | null;
+  const g = await guardPost(req, "deposit", 10);
+  if (!g.ok) return g.res;
+  const body = await readJson<{ provider?: string; eur?: number }>(req);
   if (!body || !["ccbill", "segpay", "verotel"].includes(body.provider ?? "") || !(Number(body.eur) > 0) || Number(body.eur) > 20000) {
     return NextResponse.json({ error: "Ungültige Anzahlung" }, { status: 400 });
   }

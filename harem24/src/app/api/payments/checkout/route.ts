@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardPost, readJson } from "@/lib/server/guard";
 import { TOKEN_PACKAGES } from "@/lib/config";
 
 /**
@@ -6,7 +7,9 @@ import { TOKEN_PACKAGES } from "@/lib/config";
  * Ohne konfigurierte Zugangsdaten läuft der Demo-Modus: der Client schreibt die Tokens lokal gut.
  */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { provider?: string; tokens?: number; eur?: number } | null;
+  const g = await guardPost(req, "checkout", 10);
+  if (!g.ok) return g.res;
+  const body = await readJson<{ provider?: string; tokens?: number; eur?: number }>(req);
   const pkg = TOKEN_PACKAGES.find((p) => p.tokens === body?.tokens && p.eur === body?.eur);
   if (!body || !pkg || !["ccbill", "segpay", "verotel"].includes(body.provider ?? "")) {
     return NextResponse.json({ error: "Ungültiges Paket" }, { status: 400 });

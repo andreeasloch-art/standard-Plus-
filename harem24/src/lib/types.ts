@@ -167,4 +167,39 @@ export interface User {
   /** Kurzvorstellung für Anbieter:innen (Kundenprofil) */
   clientIntro?: { text: string; ageRange: string; languages: string[] };
   verification: VerificationState;
+  /** Privatsphäre */
+  privacy?: { hideOnline: boolean; hideFromSearchEngines: boolean; hideLastSeen: boolean };
+}
+
+/** Demo-Konto auf diesem Gerät. In Produktion: Supabase Auth (auth.users) + accounts-Tabelle. */
+export interface DemoAccount {
+  id: string;
+  email: string; // klein geschrieben
+  username: string;
+  pw: { salt: string; hash: string; iterations: number };
+  mfa?: { secret: string; recovery: string[] /* SHA-256-Hashes */; enabledAt: string };
+  createdAt: string;
+  passwordChangedAt: string;
+  user: User;
+}
+
+export interface AuthSession {
+  id: string;
+  accountId: string;
+  startedAt: string;
+  lastActive: string;
+  remember: boolean;
+  mfa: boolean;
+  device: string;
+}
+
+export type SecurityEventKind =
+  | "login" | "login_failed" | "locked" | "logout" | "timeout" | "logout_all"
+  | "password_changed" | "mfa_enabled" | "mfa_disabled" | "recovery_used" | "data_export" | "registered";
+
+export interface SecurityEvent {
+  id: string;
+  kind: SecurityEventKind;
+  at: string;
+  device: string;
 }

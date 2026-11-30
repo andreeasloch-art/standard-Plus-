@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Eye, EyeOff, Heart, Sparkles } from "lucide-react";
+import { Heart, MailCheck, Sparkles } from "lucide-react";
 import { CITIES } from "@/lib/config";
-import { useStore } from "@/lib/store";
 import type { Gender, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { signUp } from "@/lib/auth";
+import { PasswordField } from "@/components/auth/PasswordField";
 
 function ageFrom(birthdate: string) {
   const b = new Date(birthdate);
@@ -29,11 +29,11 @@ export default function Page() {
 function Register() {
   const router = useRouter();
   const params = useSearchParams();
-  const register = useStore((s) => s.register);
   const [roles, setRoles] = useState<Role[]>(params.get("rolle") === "anbieter" ? ["anbieter"] : ["kunde"]);
   const [form, setForm] = useState({ username: "", email: "", password: "", birthdate: "", city: "Berlin", gender: "frau" as Gender });
   const [agb, setAgb] = useState(false);
-  const [showPw, setShowPw] = useState(false);
+  const [pwned, setPwned] = useState(0);
+  const [confirmMail, setConfirmMail] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -44,25 +44,26 @@ function Register() {
     e.preventDefault();
     setError("");
     if (!form.birthdate || ageFrom(form.birthdate) < 18) return setError("Du musst mindestens 18 Jahre alt sein.");
-    if (form.password.length < 10) return setError("Passwort: mindestens 10 Zeichen.");
     if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(form.username)) return setError("Benutzername: 3–20 Zeichen, nur Buchstaben, Zahlen, _ . -");
+    if (pwned) return setError("Dieses Passwort ist aus Datenlecks bekannt. Bitte wähle ein anderes.");
     if (!agb) return setError("Bitte AGB und Datenschutzerklärung akzeptieren.");
     setBusy(true);
-    const sb = getSupabaseBrowser();
-    if (sb) {
-      const { error: err } = await sb.auth.signUp({
-        email: form.email,
-        password: form.password,
-        options: { data: { username: form.username, roles, birthdate: form.birthdate, city: form.city, gender: form.gender } },
-      });
-      if (err) {
-        setBusy(false);
-        return setError(err.message);
-      }
-    }
-    register({ username: form.username, email: form.email, roles, birthdate: form.birthdate, city: form.city, gender: form.gender });
+    const r = await signUp({ ...form, roles });
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    if (r.confirmEmail) return setConfirmMail(true);
     router.push(roles.includes("anbieter") ? "/verifizierung" : "/entdecken");
   };
+
+  if (confirmMail)
+    return (
+      <div className="card mx-auto mt-6 max-w-md space-y-3 p-6 text-center">
+        <MailCheck className="mx-auto h-10 w-10 text-magenta" />
+        <h1 className="font-serif text-2xl">Bitte E-Mail bestätigen</h1>
+        <p className="text-sm text-muted">Wir haben dir einen Bestätigungslink an <b>{form.email}</b> geschickt. Erst danach ist dein Konto aktiv.</p>
+        <Link href="/anmelden" className="btn btn-ghost">Zur Anmeldung</Link>
+      </div>
+    );
 
   return (
     <div className="mx-auto grid max-w-5xl gap-8 py-6 md:grid-cols-2">
@@ -125,15 +126,7 @@ function Register() {
           <label className="label" htmlFor="e">E-Mail</label>
           <input id="e" type="email" className="input" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
         </div>
-        <div>
-          <label className="label" htmlFor="p">Passwort</label>
-          <div className="relative">
-            <input id="p" type={showPw ? "text" : "password"} className="input pr-10" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" />
-            <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted" onClick={() => setShowPw(!showPw)} aria-label="Passwort anzeigen">
-              {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
+        <PasswordField id="p" label="Passwort" value={form.password} onChange={(v) => { setForm({ ...form, password: v }); setPwned(0); }} isNew ctx={{ email: form.email, username: form.username }} onPwned={setPwned} />
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="b">Geburtsdatum</label>

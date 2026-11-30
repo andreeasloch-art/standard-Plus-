@@ -1,5 +1,6 @@
 "use client";
 
+import { Footer } from "./Footer";
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { AVS_PROVIDERS, DEMO_AVS_ENABLED } from "@/lib/age-verification";
@@ -78,6 +79,7 @@ export function AgeGate() {
             Hier geht&apos;s raus
           </a>
         </p>
+        <Footer compact />
       </div>
     </div>
   );

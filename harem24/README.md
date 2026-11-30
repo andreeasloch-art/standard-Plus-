@@ -95,13 +95,85 @@ Logik in `src/lib/bookings.ts`, Datenbank in `supabase/migrations/0002_bookings.
 - **Tokens** werden produktiv nur per Zahlungs-Webhook gutgeschrieben. Ausgaben laufen atomar über `spend_tokens()` mit Provision.
 - **KYC-Dateien** liegen im privaten Bucket `kyc`, den nur das Staff-Team lesen kann. Medien werden nur über signierte URLs ausgeliefert.
 
-## Vor dem Livebetrieb offen
+## Sicherheit & Datenschutz
 
-1. AVS-Vertrag mit einem KJM-anerkannten Anbieter abschließen und Start- und Webhook-Routen implementieren.
-2. Zahlungsanbieter-Verträge abschließen, Checkout-Links und Webhook-Signaturprüfung umsetzen (`src/app/api/payments/*`).
-3. Den Demo-Store (`src/lib/store.ts`) durch Supabase-Queries und Realtime ersetzen. Das Schema ist vorbereitet.
-4. AGB, Datenschutz und Impressum anwaltlich erstellen lassen. Moderationsprozesse und das Vier-Augen-Prinzip festlegen.
-5. Serverseitige Wasserzeichen (z. B. Bild-Pipeline per Edge Function) ergänzen. CSS-Overlays schützen nur clientseitig.
+### Anmeldung und Konto
+- **Passwörter:** mindestens 10 Zeichen, keine häufigen Passwörter, nichts aus Name oder E-Mail. Neue Passwörter werden gegen bekannte Datenlecks geprüft (Have I Been Pwned, k-Anonymität: nur 5 Hash-Zeichen verlassen das Gerät). Gespeichert wird nur ein Hash: Supabase nutzt bcrypt, der Demo-Modus PBKDF2-SHA-256 mit 310.000 Runden (`src/lib/auth/crypto.ts`).
+- **Sperre:** Nach 5 Fehlversuchen ist die Anmeldung 15 Minuten gesperrt, danach jeweils doppelt so lange (max. 24 h). Gleiche Fehlermeldung und gleiche Rechenzeit für unbekannte E-Mails, damit niemand herausfinden kann, welche Konten existieren.
+- **Zwei-Faktor (TOTP):** einrichtbar unter Konto → Sicherheit. Funktioniert mit Google Authenticator, Authy oder 1Password und ist gegen die Testwerte aus RFC 6238 geprüft. Dazu gibt es 10 Wiederherstellungscodes, die nur als Hash gespeichert werden und je einmal gültig sind. Für Moderator:innen ist Zwei-Faktor Pflicht (`is_staff()` verlangt `aal2`).
+- **Sitzungen:**
+  - Ohne „Angemeldet bleiben“ endet die Sitzung nach 30 Minuten Inaktivität und beim Schließen des Browsers.
+  - Mit „Angemeldet bleiben“ muss man sich spätestens nach 30 Tagen neu anmelden.
+  - Eine Abmeldung gilt für alle Tabs. „Überall abmelden“ beendet alle Sitzungen.
+  - Nach einer Passwortänderung werden die anderen Geräte abgemeldet.
+- **Anmelde-Verlauf:** Konto → Sicherheit zeigt Anmeldungen, Fehlversuche, Sperren und 2FA-Änderungen.
+- **Getrennte Daten pro Konto:** Beim Abmelden verschwinden Favoriten, Chats, Wallet und Buchungen aus der Ansicht. Die nächste Person am Gerät sieht nichts davon.
+- **Kein Open Redirect:** `?next=` akzeptiert nur interne Pfade (`safeNext`).
+
+### Server
+- **`src/middleware.ts`** (mit Supabase): private Seiten nur mit gültiger Sitzung, die beim Auth-Server geprüft wird (`getUser`). Wer Zwei-Faktor eingerichtet hat, muss den Code eingegeben haben. `/admin` sehen nur Staff-Konten, alle anderen bekommen 404.
+- **Header** (`next.config.ts`): Content-Security-Policy, HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer- und Permissions-Policy. Private Seiten haben `no-store` und `noindex`.
+- **API** (`src/lib/server/guard.ts`):
+  - Same-Origin-Prüfung gegen CSRF.
+  - Rate-Limit pro IP.
+  - Größenlimit für Anfragen.
+  - Mit Supabase ist eine Anmeldung Pflicht.
+- **Zahlungs-Webhook:**
+  - Verotel: SHA-256-Signatur.
+  - CCBill: Absender-IP.
+  - Segpay: HMAC.
+  - Die Gutschrift erfolgt nur über `credit_order()` mit Service-Role und ist idempotent. Beträge kommen immer aus der gespeicherten Bestellung, nie aus dem Webhook.
+
+### Datenbank (`supabase/migrations/0004_security.sql`, `0005_lock_privileged_columns.sql`)
+- `handle_new_user`: Ein Konto entsteht bei der Registrierung. Rollen sind auf kunde/anbieter begrenzt, es gibt nie Staff-Rechte über die Registrierung. Unter 18 wird von der Datenbank abgelehnt.
+- **Geschützte Felder per Trigger:**
+  - Konto: Altersprüfung, Premium, Geburtsdatum.
+  - Anbieterprofil: Verifiziert, VIP, Top-Platzierung.
+  - Status von Meldungen und Warnliste.
+- **Bewertungen** nur mit eigener, abgeschlossener Buchung. Das Siegel „verifizierte Buchung“ setzt die Datenbank.
+- **Buchungen** nur mit einer Anzahlungs-Freigabe, die der Server nach der echten Pre-Auth einträgt. Jede Freigabe ist einmal gültig.
+- **DSGVO:**
+  - `export_my_data()` liefert die Auskunft nach Art. 15/20.
+  - `delete_my_account()` erfüllt Art. 17: Es löscht persönliche Daten, anonymisiert das Konto und sperrt den Login. Belege bleiben anonymisiert wegen § 147 AO.
+  - `security_events` ist das Sicherheitsprotokoll.
+- **Tests:** `supabase/tests/run.sh` spielt alle Migrationen in ein lokales PostgreSQL ein und probiert die Angriffe durch: Selbst-Verifizierung, Fake-Bewertung, Buchung ohne Zahlung, fremde Daten lesen, Staff ohne 2FA, doppelter Webhook.
+
+> **Befund beim Test:** In `0001_init.sql` sollte `revoke update (age_verified_at …)` verhindern, dass sich Nutzer:innen selbst als altersgeprüft oder als verifizierte Anbieter:in markieren. Das wirkt in Supabase nicht, weil `authenticated` Rechte auf ganze Tabellen hat. `0005` behebt das per Trigger. Die Tests prüfen es.
+
+### Datenschutz in der App
+- Konto → **Privatsphäre & Daten:** Online-Status und „Zuletzt gesehen“ verbergen, Anbieterprofil nicht in Suchmaschinen anzeigen.
+- **Daten herunterladen** (JSON, ohne Passwort-Hash und 2FA-Schlüssel) und **Konto löschen**. Beides erfordert eine Bestätigung mit dem Passwort.
+- **Fußzeile auf jeder Seite** und auf der Altersabfrage: Impressum, Datenschutz, AGB, Jugendschutz, Sicherheit, Cookies & Speicher.
+- **Kein Tracking:** keine Analyse- und keine Werbe-Cookies. Schriftarten liegen auf dem eigenen Server. Darum ist kein Cookie-Banner nötig (§ 25 Abs. 2 TDDDG).
+
+## Vor dem Livebetrieb offen (Checkliste)
+
+**Technik:**
+1. **Supabase-Projekt (Region EU) anlegen,** Migrationen 0001–0005 einspielen und `.env` setzen. Dann prüfen, dass die Middleware greift.
+2. **In Supabase Auth einschalten:**
+   - E-Mail-Bestätigung.
+   - „Leaked password protection“.
+   - TOTP-MFA.
+   - „Secure password change“.
+   - CAPTCHA (hCaptcha oder Turnstile) für Registrierung und Login.
+   - Rate-Limits prüfen.
+   - Eigener SMTP-Versand (z. B. Postmark, EU).
+3. **Den Demo-Store (`src/lib/store.ts`) durch Supabase-Abfragen und Realtime ersetzen.** Das Schema ist vorbereitet. Erst danach liegen Chats, Wallet und Buchungen wirklich auf dem Server statt im Browser.
+4. **Pre-Auth der Anzahlung:**
+   - `api/bookings/deposit` ruft den Zahlungsanbieter auf und schreibt `deposit_authorizations`.
+   - Checkout-Links in `api/payments/checkout` anlegen.
+5. **AVS-Anbieter (KJM-anerkannt) anbinden:** Start-Route und Webhook setzen `age_verified_at` mit Service-Role.
+6. **Rate-Limit verteilen:** Bei mehreren Server-Instanzen statt Speicher Upstash/Redis verwenden.
+7. **Streaming (LiveKit) mit Token-Ausgabe pro Raum** und serverseitige Wasserzeichen für Bilder und Videos.
+8. **Cron-Jobs** (`sweep_bookings`, `sweep_safety_checkins`) per pg_cron. Dazu ein Lösch-Job für KYC-Dateien nach Ablauf der Frist.
+9. **Externer Penetrationstest vor dem Start,** danach regelmäßig. Dazu Dependabot/`npm audit` in CI.
+
+**Recht & Organisation:**
+1. **Rechtstexte anwaltlich erstellen lassen:** Impressum, AGB, Datenschutzerklärung. Für die Datenschutzerklärung liegt ein technischer Entwurf vor.
+2. **Benennungen:** Datenschutzbeauftragte:r (Art. 37 DSGVO) und Jugendschutzbeauftragte:r (§ 7 JMStV).
+3. **Datenschutz-Folgenabschätzung** (Art. 35 DSGVO, Daten zum Sexualleben), **Verzeichnis der Verarbeitungstätigkeiten** und **AV-Verträge** mit allen Dienstleistern.
+4. **Verträge:** Zahlungsanbieter für Erwachseneninhalte und AVS-Vertrag.
+5. **Moderation:** Prozess mit Vier-Augen-Prinzip, Notfallkette bei Verdacht auf Zwang oder Minderjährigkeit, Meldewege nach dem DSA (Digital Services Act).
 
 ## Nächste Ausbaustufen
 

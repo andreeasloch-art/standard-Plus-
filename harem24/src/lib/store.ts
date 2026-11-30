@@ -27,11 +27,44 @@ import type {
   Transaction,
   TxKind,
   User,
+  AuthSession,
+  DemoAccount,
+  SecurityEvent,
+  SecurityEventKind,
   VerificationSubmission,
 } from "./types";
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const now = () => new Date().toISOString();
+
+/** Geräteweite Einstellungen – alles andere gehört zum angemeldeten Konto */
+const DEVICE_KEYS = new Set([
+  "theme", "lang", "homeFilters", "ageVerified", "ageVerifiedVia", "hydrated", "topUpOpen", "filters",
+  "accounts", "session", "authFails", "vaults", "securityLog", "user",
+  // Demo-Moderation: Einreichungen & Meldungen landen in der (geräteweiten) Admin-Warteschlange
+  "submissions", "reports",
+]);
+function pickPersonal(s: object): Partial<State> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(s)) if (!DEVICE_KEYS.has(k) && typeof v !== "function") out[k] = v;
+  return out as Partial<State>;
+}
+export function deviceLabel() {
+  if (typeof navigator === "undefined") return "Server";
+  const ua = navigator.userAgent;
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Gerät";
+  const br = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  return `${br} auf ${os}`;
+}
+/** Sitzungs-Cookie ohne Ablaufdatum: der Browser löscht ihn beim Schließen (gilt für alle Tabs) */
+const ALIVE = "h24_alive";
+export function markTabSession() {
+  if (typeof document === "undefined") return;
+  document.cookie = `${ALIVE}=1; path=/; SameSite=Strict${location.protocol === "https:" ? "; Secure" : ""}`;
+}
+export function tabSessionAlive() {
+  return typeof document === "undefined" || document.cookie.split("; ").includes(`${ALIVE}=1`);
+}
 
 export interface Filters {
   city: string;
@@ -230,10 +263,26 @@ interface State {
   /** Story-IDs, die angesehen wurden */
   seenStories: string[];
 
+  /* ───── Konten & Sitzungen (Demo-Auth, siehe lib/auth) ───── */
+  accounts: DemoAccount[];
+  session: AuthSession | null;
+  /** Fehlversuche je E-Mail (Sperre nach 5 Versuchen) */
+  authFails: Record<string, { count: number; lockedUntil?: string }>;
+  /** Persönliche Daten abgemeldeter Konten – nur nach Passwort-Login wieder geladen */
+  vaults: Record<string, Partial<State>>;
+  securityLog: Record<string, SecurityEvent[]>;
+
   setAgeVerified: (via: string) => void;
-  register: (u: Omit<User, "id" | "premium" | "incognito" | "verification">) => void;
-  login: (email: string) => void;
-  logout: () => void;
+  createAccount: (acc: DemoAccount) => void;
+  updateAccount: (id: string, patch: Partial<DemoAccount>) => void;
+  deleteAccount: (id: string) => void;
+  /** Sitzung starten. `user` wird bei Supabase-Login übergeben (kein lokales Konto). */
+  startSession: (accountId: string, opts: { remember: boolean; mfa: boolean; user?: User }) => void;
+  touchSession: () => void;
+  logout: (reason?: "logout" | "timeout" | "logout_all") => void;
+  noteAuthFail: (email: string) => { lockedUntil?: string; remaining: number };
+  clearAuthFails: (email: string) => void;
+  logSecurity: (accountId: string, kind: SecurityEventKind) => void;
   updateUser: (patch: Partial<User>) => void;
 
   topUp: (tokens: number, label: string) => void;
@@ -390,42 +439,93 @@ export const useStore = create<State>()(
       vaultStories: [],
       seenStories: [],
 
+      accounts: [],
+      session: null,
+      authFails: {},
+      vaults: {},
+      securityLog: {},
+
       setAgeVerified: (via) => set({ ageVerified: true, ageVerifiedVia: via }),
 
-      register: (u) => {
-        const user: User = { ...u, id: uid(), premium: false, incognito: false, verification: "none" };
-        set({ user, balance: 50 });
-        get().notify("Willkommen bei Harem24! 50 Start-Tokens wurden gutgeschrieben (Demo).", "/wallet");
-        set((s) => ({
-          transactions: [
-            { id: uid(), kind: "topup", tokens: 50, label: "Willkommensbonus (Demo)", at: now() },
-            ...s.transactions,
-          ],
-        }));
+      createAccount: (acc) => {
+        set((s) => ({ accounts: [...s.accounts.filter((a) => a.id !== acc.id), acc] }));
+        get().logSecurity(acc.id, "registered");
       },
-
-      login: (email) => {
-        const existing = get().user;
-        if (existing && existing.email === email) return;
-        set({
-          user: {
-            id: uid(),
-            username: email.split("@")[0],
-            email,
-            roles: ["kunde"],
-            gender: "mann",
-            birthdate: "1990-01-01",
-            city: "Berlin",
-            premium: false,
-            incognito: false,
-            verification: "none",
-          },
+      updateAccount: (id, patch) => set((s) => ({ accounts: s.accounts.map((a) => (a.id === id ? { ...a, ...patch } : a)) })),
+      deleteAccount: (id) => {
+        if (get().session?.accountId === id) get().logout("logout");
+        set((s) => {
+          const vaults = { ...s.vaults };
+          const securityLog = { ...s.securityLog };
+          delete vaults[id];
+          delete securityLog[id];
+          return { accounts: s.accounts.filter((a) => a.id !== id), vaults, securityLog };
         });
       },
+      startSession: (accountId, { remember, mfa, user }) => {
+        const acc = get().accounts.find((a) => a.id === accountId);
+        const u = user ?? acc?.user;
+        if (!u) return;
+        if (get().session) get().logout("logout");
+        const init = useStore.getInitialState();
+        const restored = get().vaults[accountId];
+        const fresh = !restored;
+        set({
+          ...pickPersonal(init),
+          ...(restored ?? {}),
+          user: u,
+          session: { id: uid(), accountId, startedAt: now(), lastActive: now(), remember, mfa, device: deviceLabel() },
+        });
+        markTabSession();
+        get().logSecurity(accountId, "login");
+        if (fresh) {
+          set((s) => ({ balance: 50, transactions: [{ id: uid(), kind: "topup", tokens: 50, label: "Willkommensbonus (Demo)", at: now() }, ...s.transactions] }));
+          get().notify("Willkommen bei Harem24! 50 Start-Tokens wurden gutgeschrieben (Demo).", "/wallet");
+        }
+      },
+      touchSession: () => set((s) => (s.session ? { session: { ...s.session, lastActive: now() } } : {})),
+      logout: (reason = "logout") => {
+        const s = get();
+        const id = s.session?.accountId;
+        if (id) {
+          get().logSecurity(id, reason);
+          const snapshot = pickPersonal(get());
+          set((st) => ({
+            vaults: { ...st.vaults, [id]: snapshot },
+            accounts: st.accounts.map((a) => (a.id === id && st.user ? { ...a, user: st.user } : a)),
+          }));
+        }
+        // Persönliche Daten vom Gerät nehmen, damit die nächste Person nichts sieht
+        set({ ...pickPersonal(useStore.getInitialState()), user: null, session: null });
+      },
+      noteAuthFail: (email) => {
+        const key = email.trim().toLowerCase();
+        const cur = get().authFails[key] ?? { count: 0 };
+        const count = cur.count + 1;
+        // ab 5 Fehlversuchen: 15 min Sperre, danach je weiterem Fehlversuch doppelt so lang (max. 24 h)
+        const lockedUntil = count >= 5 ? new Date(Date.now() + Math.min(24 * 60, 15 * 2 ** (count - 5)) * 60_000).toISOString() : undefined;
+        set((s) => ({ authFails: { ...s.authFails, [key]: { count, lockedUntil } } }));
+        const acc = get().accounts.find((a) => a.email === key);
+        if (acc) get().logSecurity(acc.id, lockedUntil ? "locked" : "login_failed");
+        return { lockedUntil, remaining: Math.max(0, 5 - count) };
+      },
+      clearAuthFails: (email) =>
+        set((s) => {
+          const authFails = { ...s.authFails };
+          delete authFails[email.trim().toLowerCase()];
+          return { authFails };
+        }),
+      logSecurity: (accountId, kind) =>
+        set((s) => ({
+          securityLog: { ...s.securityLog, [accountId]: [{ id: uid(), kind, at: now(), device: deviceLabel() }, ...(s.securityLog[accountId] ?? [])].slice(0, 50) },
+        })),
 
-      logout: () => set({ user: null }),
-
-      updateUser: (patch) => set((s) => (s.user ? { user: { ...s.user, ...patch } } : {})),
+      updateUser: (patch) =>
+        set((s) => {
+          if (!s.user) return {};
+          const user = { ...s.user, ...patch };
+          return { user, accounts: s.accounts.map((a) => (a.id === s.session?.accountId ? { ...a, user, username: user.username } : a)) };
+        }),
 
       topUp: (tokens, label) =>
         set((s) => ({

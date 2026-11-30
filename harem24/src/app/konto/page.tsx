@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { CalendarDays, Coins, Crown, EyeOff, Inbox, LogOut, Plus, ShieldCheck, Sparkles, Trash2, UserRound } from "lucide-react";
+import { CalendarDays, Coins, Crown, EyeOff, Inbox, LogOut, Plus, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { DEMO_PROFILES, getProfile } from "@/lib/demo-data";
 import { getProduct } from "@/lib/shop";
 import { LANGUAGES } from "@/lib/config";
 import { LOYALTY, loyaltyOf, PLUS_TOKENS, scheduleOf, wishlistOf } from "@/lib/extras";
-import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { signOut } from "@/lib/auth";
+import { PrivacyPanel, SecurityPanel } from "@/components/account/SecurityPanel";
 import { useUI } from "@/lib/ui";
 import { cn, tokensToEur } from "@/lib/utils";
 import { ProfileTile } from "@/components/ProfileTile";
@@ -20,7 +21,6 @@ export default function AccountPage() {
   const router = useRouter();
   const user = useStore((s) => s.user);
   const updateUser = useStore((s) => s.updateUser);
-  const logout = useStore((s) => s.logout);
   const blocked = useStore((s) => s.blocked);
   const unblock = useStore((s) => s.unblock);
   const tx = useStore((s) => s.transactions);
@@ -52,17 +52,9 @@ export default function AccountPage() {
 
   const plus = !!plusUntil && new Date(plusUntil).getTime() > Date.now();
 
-  const signOut = async () => {
-    await getSupabaseBrowser()?.auth.signOut();
-    logout();
+  const doSignOut = async () => {
+    await signOut();
     router.push("/");
-  };
-
-  const deleteData = () => {
-    if (!confirm("Konto und alle Daten unwiderruflich löschen? (DSGVO Art. 17)")) return;
-    // Produktion: POST /api/account/delete → Löschjob inkl. Storage; KYC-Daten nur nach gesetzlicher Aufbewahrungsfrist.
-    localStorage.removeItem("harem24-demo");
-    window.location.href = "/";
   };
 
   const tiles = (ids: string[]) => ids.map(getProfile).filter(Boolean) as NonNullable<ReturnType<typeof getProfile>>[];
@@ -203,6 +195,9 @@ export default function AccountPage() {
 
       <ClientProfileCard />
 
+      <SecurityPanel />
+      <PrivacyPanel />
+
       <div className="card divide-y divide-line">
         <Link href="/buchungen" className="flex items-center gap-3 p-4 hover:bg-white"><CalendarDays className="h-5 w-5 text-magenta" /> Meine Buchungen</Link>
         <Link href="/anbieter" className="flex items-center gap-3 p-4 hover:bg-white"><Inbox className="h-5 w-5 text-gold" /> Anbieter-Bereich</Link>
@@ -224,8 +219,7 @@ export default function AccountPage() {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button className="btn btn-ghost" onClick={signOut}><LogOut className="h-4 w-4" /> Abmelden</button>
-        <button className="btn btn-ghost text-red-300" onClick={deleteData}><Trash2 className="h-4 w-4" /> Konto & Daten löschen</button>
+        <button className="btn btn-ghost" onClick={doSignOut}><LogOut className="h-4 w-4" /> Abmelden</button>
       </div>
     </div>
   );

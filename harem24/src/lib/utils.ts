@@ -74,3 +74,8 @@ export function timeUntil(iso: string) {
   const m = Math.floor((ms % 3.6e6) / 6e4);
   return h ? `${h} Std ${m} Min` : `${m} Min`;
 }
+
+/** Nur interne Pfade als Weiterleitungsziel zulassen (kein Open Redirect über ?next=//evil.com) */
+export function safeNext(next: string | null | undefined) {
+  return next && /^\/(?![\/\\])/.test(next) && !/[\r\n]/.test(next) ? next : "/";
+}

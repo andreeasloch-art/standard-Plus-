@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
+import { guardPost, readJson } from "@/lib/server/guard";
 
 /**
  * Automatische Chat-Übersetzung (DeepL). Ohne DEEPL_API_KEY: { available: false } –
  * die Oberfläche zeigt dann einen Hinweis statt einer erfundenen Übersetzung.
  */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { text?: string; target?: string } | null;
+  const g = await guardPost(req, "translate", 60);
+  if (!g.ok) return g.res;
+  const body = await readJson<{ text?: string; target?: string }>(req);
   const text = body?.text?.slice(0, 2000);
   const target = (body?.target ?? "DE").toUpperCase();
   if (!text || !/^[A-Z]{2}(-[A-Z]{2})?$/.test(target)) return NextResponse.json({ error: "Ungültige Anfrage" }, { status: 400 });

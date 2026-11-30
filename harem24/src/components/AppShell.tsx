@@ -14,6 +14,8 @@ import { AgeGate } from "./AgeGate";
 import { SearchPill } from "./SearchPill";
 import { Logo } from "./Logo";
 import { SheetHost } from "./sheets/SheetHost";
+import { SessionGuard } from "./auth/SessionGuard";
+import { Footer } from "./Footer";
 
 const UNGATED = ["/rechtliches"];
 
@@ -40,11 +42,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <TopBar />
-      <main className={cn("mx-auto w-full max-w-[1440px]", !fullBleed && "px-4 pb-28 sm:px-6 lg:pb-16")}>{children}</main>
+      <main className={cn("mx-auto w-full max-w-[1440px]", !fullBleed && "px-4 pb-10 sm:px-6")}>{children}</main>
+      {!fullBleed && <Footer />}
       <MobileNav />
       <SheetHost />
       <LiveNotifier />
       <BackgroundJobs />
+      <SessionGuard />
     </>
   );
 }
