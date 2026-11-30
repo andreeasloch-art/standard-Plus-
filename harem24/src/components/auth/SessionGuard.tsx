@@ -55,15 +55,19 @@ export function SessionGuard() {
     };
     window.addEventListener("storage", onStorage);
 
-    const sub = getSupabaseBrowser()?.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT" && useStore.getState().session) useStore.getState().logout("logout");
+    let unsubscribe: (() => void) | undefined;
+    void getSupabaseBrowser().then((sb) => {
+      const sub = sb?.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_OUT" && useStore.getState().session) useStore.getState().logout("logout");
+      });
+      unsubscribe = () => sub?.data.subscription.unsubscribe();
     });
 
     return () => {
       clearInterval(iv);
       events.forEach((e) => window.removeEventListener(e, activity));
       window.removeEventListener("storage", onStorage);
-      sub?.data.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [hydrated, router]);
 

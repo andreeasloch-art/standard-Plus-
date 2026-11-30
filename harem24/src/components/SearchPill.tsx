@@ -49,12 +49,12 @@ export function SearchPill({ variant }: { variant: "desktop" | "mobile" }) {
 
   const seg = (step: SearchStep, label: string, value: string, active: boolean) => (
     <button onClick={() => go(step)} className="group min-w-0 flex-1 rounded-full px-4 py-1.5 text-left transition hover:bg-base-2">
-      <span className="block text-[11px] font-semibold uppercase tracking-wider text-ink">{label}</span>
+      <span className="block truncate whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-ink">{label}</span>
       <span className={cn("block truncate text-sm", active ? "font-semibold text-ink" : "text-muted")}>{value}</span>
     </button>
   );
   return (
-    <div className="hidden w-full max-w-2xl items-center rounded-full border border-line bg-white p-1 shadow-[0_6px_20px_-10px_rgb(43_43_43_/_0.35)] md:flex" role="search">
+    <div className="hidden w-full max-w-2xl items-center rounded-full border border-line bg-white p-1 shadow-[0_6px_20px_-10px_rgb(43_43_43_/_0.35)] lg:flex" role="search">
       {seg("wo", t("s_where"), where, !!(f.city || f.country))}
       <span className="h-7 w-px bg-line" />
       {seg("was", t("s_what"), what, !!(f.kind || f.category))}

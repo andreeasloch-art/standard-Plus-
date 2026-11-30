@@ -77,6 +77,14 @@ function Bookings() {
         </div>
       )}
 
+      {tab === "aktiv" && mine.some((b) => b.status === "completed" && !b.reviewed) && (
+        <button onClick={() => setTab("vergangen")} className="card flex w-full items-center gap-3 border-champagne/60 bg-champagne/10 p-4 text-left text-sm">
+          <Star className="h-5 w-5 shrink-0 text-gold" />
+          <span className="flex-1">Dein Treffen ist abgeschlossen. Magst du eine Bewertung schreiben? Sie wird als „Verifizierte Buchung“ markiert.</span>
+          <span className="font-semibold text-magenta">Bewerten →</span>
+        </button>
+      )}
+
       {list.length === 0 ? (
         <div className="card p-10 text-center text-muted">
           {tab === "aktiv" ? "Keine offenen Buchungen." : "Noch keine vergangenen Buchungen."}

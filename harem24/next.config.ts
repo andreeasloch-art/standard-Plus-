@@ -40,6 +40,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Eigenständiges Server-Paket für Docker/eigene Server (node .next/standalone/server.js)
+  output: "standalone",
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

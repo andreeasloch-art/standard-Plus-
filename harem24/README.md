@@ -13,11 +13,54 @@ Stack: **Next.js 15 (App Router) + Tailwind v4 + TypeScript**, Backend **Supabas
 cd harem24
 npm install
 cp .env.example .env.local   # optional – ohne Supabase-Werte läuft der Demo-Modus
-npm run dev                  # http://localhost:3000
+npm run dev                  # Entwicklung: http://localhost:3000
 ```
 
 Im **Demo-Modus** liegen alle Daten im Browser (localStorage). Altersprüfung und Zahlungen werden simuliert.
 Alle Profile sind erfundene Demo-Datensätze, als „Demo“ gekennzeichnet und nutzen generierte Platzhalter-Grafiken statt Fotos.
+
+### Betrieb (Produktions-Build)
+
+```bash
+npm run check        # Typen, Code-Regeln, Build – muss fehlerfrei durchlaufen
+npm start            # eigenständiger Server (.next/standalone), Port über PORT=…
+curl localhost:3000/api/health   # {"status":"ok","mode":"demo"|"production"}
+```
+
+**Docker** (jeder Server oder Cloud-Anbieter):
+
+```bash
+docker build -t harem24 \
+  --build-arg NEXT_PUBLIC_DEMO_MODE=false \
+  --build-arg NEXT_PUBLIC_SUPABASE_URL=https://xyz.supabase.co \
+  --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=… .
+docker run -p 3000:3000 --env-file .env.production harem24
+```
+
+Das Image läuft ohne Root-Rechte und prüft sich per `HEALTHCHECK` selbst. Alternativ lässt sich das Projekt unverändert auf Vercel deployen (Region Frankfurt, `fra1`).
+
+**Startprüfung** (`src/instrumentation.ts`, `src/lib/env.ts`): Mit `NEXT_PUBLIC_DEMO_MODE=false` startet der Server nur, wenn diese Werte gesetzt sind:
+- Supabase,
+- Altersprüfung (AVS),
+- mindestens ein Zahlungsanbieter.
+
+Sonst bricht er mit einer Liste der fehlenden Werte ab. So geht nie eine halb konfigurierte Plattform online.
+
+### Tests
+
+| Befehl | Was geprüft wird |
+| --- | --- |
+| `npm run test:e2e` | Browser-Tests gegen einen laufenden Server (`E2E_URL`, Standard `http://localhost:3000`), siehe Liste unten |
+| `npm run test:db` | Alle Migrationen in einem lokalen PostgreSQL plus Angriffe auf die Datenbank-Regeln (`PGHOST`, `PGPORT`, `PGUSER`) |
+
+`npm run test:e2e` umfasst:
+- **Dienstleistungen** auf Desktop und Handy, jeweils 20 Schritte: Registrierung, Wallet, Suche, Favorit, Trinkgeld, Abo, Shop, Chat, Live-Raum, Buchung mit Anzahlung, Bestätigung, Bewertung, Melden, Story, Anbieter-Bereich, Abmelden.
+- **Anmeldung:** Sperre, Zwei-Faktor, Wiederherstellungscodes, Open-Redirect, Inaktivität.
+- **Datenschutz:** Export und Löschung.
+- **Crawler** über alle Seiten, Links und Knöpfe.
+- **Überlappungs-Prüfer** bei 320, 375, 768, 1024 und 1440 px: verdeckte Knöpfe, Überlauf, abgeschnittener Text.
+
+Browser für die Tests: `npx playwright install chromium`.
 
 ## Bedienkonzept (Pop-ups statt Seiten)
 

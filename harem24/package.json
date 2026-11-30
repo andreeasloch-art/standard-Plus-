@@ -5,9 +5,14 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node .next/standalone/server.js",
     "lint": "eslint",
-    "preview:build": "node preview/build.mjs"
+    "preview:build": "node preview/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm run build",
+    "test:e2e": "node e2e/run.mjs",
+    "test:db": "bash supabase/tests/run.sh",
+    "postbuild": "node -e \"const f=require('fs');f.cpSync('.next/static','.next/standalone/.next/static',{recursive:true});f.cpSync('public','.next/standalone/public',{recursive:true})\""
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

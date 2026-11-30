@@ -6,14 +6,13 @@
  * Rate-Limits und Sitzungen in httpOnly-Cookies; Server-Schutz in src/middleware.ts).
  * Ohne → Demo-Modus auf diesem Gerät mit denselben Regeln (PBKDF2, Sperre, TOTP).
  */
-import QRCode from "qrcode";
-import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { getSupabaseBrowser, SUPABASE_CONFIGURED } from "@/lib/supabase/client";
 import { uid, useStore } from "@/lib/store";
 import type { DemoAccount, Gender, Role, User } from "@/lib/types";
 import { hashPassword, newRecoveryCodes, newTotpSecret, otpauthUri, sha256Hex, verifyPassword, verifyTotp } from "./crypto";
 import { checkPassword } from "./password";
 
-export const AUTH_MODE: "supabase" | "demo" = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? "supabase" : "demo";
+export const AUTH_MODE: "supabase" | "demo" = SUPABASE_CONFIGURED ? "supabase" : "demo";
 const GENERIC = "E-Mail oder Passwort ist falsch.";
 const st = () => useStore.getState();
 
@@ -34,7 +33,7 @@ export async function signUp(input: SignUpInput): Promise<AuthResult> {
   const email = input.email.trim().toLowerCase();
   const pw = checkPassword(input.password, { email, username: input.username });
   if (!pw.ok) return { ok: false, error: `Passwort: ${pw.problems.join(", ")}.` };
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (sb) {
     const { data, error } = await sb.auth.signUp({
       email,
@@ -69,7 +68,7 @@ export async function signIn(emailRaw: string, password: string, remember: boole
   const locked = lockedFor(email);
   if (locked) return { ok: false, error: lockMessage(locked), lockedUntil: locked };
 
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (sb) {
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) {
@@ -106,7 +105,7 @@ export async function signIn(emailRaw: string, password: string, remember: boole
 /** Zweiter Schritt: 6-stelliger Code aus der Authenticator-App oder Wiederherstellungscode */
 export async function verifySecondFactor(code: string): Promise<AuthResult> {
   if (!pending) return { ok: false, error: "Anmeldung abgelaufen. Bitte erneut anmelden." };
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (sb) {
     const { data: factors } = await sb.auth.mfa.listFactors();
     const f = factors?.totp.find((x) => x.status === "verified");
@@ -144,7 +143,7 @@ export async function verifySecondFactor(code: string): Promise<AuthResult> {
 
 /* ───────────── Zwei-Faktor einrichten / entfernen ───────────── */
 export async function startMfaEnrollment(): Promise<{ secret: string; qr: string; factorId?: string } | { error: string }> {
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (sb) {
     const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator" });
     if (error) return { error: error.message };
@@ -153,12 +152,13 @@ export async function startMfaEnrollment(): Promise<{ secret: string; qr: string
   const u = st().user;
   if (!u) return { error: "Nicht angemeldet." };
   const secret = newTotpSecret();
+  const QRCode = (await import("qrcode")).default; // nur beim Einrichten laden
   const qr = await QRCode.toDataURL(otpauthUri(secret, u.email), { margin: 1, width: 220, color: { dark: "#2b2b2b", light: "#ffffff" } });
   return { secret, qr };
 }
 
 export async function confirmMfaEnrollment(secret: string, code: string, factorId?: string): Promise<{ recovery?: string[]; error?: string }> {
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (sb && factorId) {
     const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
     return error ? { error: "Code ungültig. Prüfe die Uhrzeit deines Handys." } : {};
@@ -174,7 +174,7 @@ export async function confirmMfaEnrollment(secret: string, code: string, factorI
 }
 
 export async function disableMfa(code: string): Promise<{ error?: string }> {
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (sb) {
     const { data } = await sb.auth.mfa.listFactors();
     const f = data?.totp[0];
@@ -199,7 +199,7 @@ export async function changePassword(current: string, next: string): Promise<{ e
   const pw = checkPassword(next, { email: u.email, username: u.username });
   if (!pw.ok) return { error: `Neues Passwort: ${pw.problems.join(", ")}.` };
   if (current === next) return { error: "Das neue Passwort muss sich vom alten unterscheiden." };
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (sb) {
     // Supabase verlangt bei „Secure password change“ eine frische Anmeldung → altes Passwort prüfen
     const re = await sb.auth.signInWithPassword({ email: u.email, password: current });
@@ -218,7 +218,7 @@ export async function changePassword(current: string, next: string): Promise<{ e
 
 /** Antwort ist immer gleich – verrät nicht, ob es die E-Mail gibt */
 export async function requestPasswordReset(email: string): Promise<{ demo: boolean }> {
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (sb) {
     await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${location.origin}/passwort-neu` });
     return { demo: false };
@@ -227,7 +227,7 @@ export async function requestPasswordReset(email: string): Promise<{ demo: boole
 }
 
 export async function setNewPasswordAfterReset(next: string): Promise<{ error?: string }> {
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   if (!sb) return { error: "Im Demo-Modus werden keine E-Mails verschickt." };
   const { data } = await sb.auth.getUser();
   const pw = checkPassword(next, { email: data.user?.email });
@@ -240,7 +240,7 @@ export async function setNewPasswordAfterReset(next: string): Promise<{ error?: 
 
 /** Passwort bestätigen (vor Löschen, Export, Abschalten von 2FA) */
 export async function confirmPassword(password: string) {
-  const sb = getSupabaseBrowser();
+  const sb = await getSupabaseBrowser();
   const u = st().user;
   if (!u) return false;
   if (sb) return !(await sb.auth.signInWithPassword({ email: u.email, password })).error;
@@ -255,7 +255,7 @@ export async function confirmPassword(password: string) {
 
 /* ───────────── Abmelden ───────────── */
 export async function signOut(scope: "local" | "global" = "local") {
-  await getSupabaseBrowser()?.auth.signOut({ scope });
+  await (await getSupabaseBrowser())?.auth.signOut({ scope });
   st().logout(scope === "global" ? "logout_all" : "logout");
 }
 

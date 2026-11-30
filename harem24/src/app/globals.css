@@ -61,6 +61,20 @@ body {
 }
 
 @layer base {
+  /* Beim Scrollen zu Feldern (Tastatur, Fehler, Anker) nicht unter Kopfzeile/Handy-Navigation landen */
+  html {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 6rem;
+  }
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-bottom: 1rem;
+    }
+  }
+  /* Deko-Symbole über Eingabefeldern dürfen keine Klicks abfangen */
+  svg[class~="absolute"] {
+    pointer-events: none;
+  }
   [data-theme="dark"] {
     color: var(--color-ink);
   }

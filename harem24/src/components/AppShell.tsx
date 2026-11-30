@@ -62,8 +62,8 @@ function TopBar() {
 
   return (
     <header className={cn("sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur-md", pathname.startsWith("/chat/") && "hidden lg:block")}>
-      <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[auto_1fr_auto] md:h-[76px] items-center gap-3 px-4 sm:px-6">
-        <Logo className="h-9 sm:h-11" />
+      <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[minmax(64px,auto)_1fr_auto] items-center gap-2 px-3 sm:gap-3 sm:px-6 lg:h-[76px]">
+        <Logo className="h-9 shrink-0 sm:h-11" />
         <div className="flex justify-center">
           <SearchPill variant="desktop" />
         </div>
@@ -71,11 +71,11 @@ function TopBar() {
           {!user && (
             <>
               <Link href="/anmelden" className="btn btn-ghost hidden !py-2 sm:inline-flex">{t("login")}</Link>
-              <Link href="/registrieren" className="btn btn-primary !px-4 !py-2">{t("register")}</Link>
+              <Link href="/registrieren" className="btn btn-primary !px-3 !py-2 text-sm sm:!px-4 sm:text-base">{t("register")}</Link>
             </>
           )}
           <LanguageMenu />
-          <button onClick={() => open({ t: "wallet" })} className="btn btn-ghost !gap-1.5 !px-3 !py-2" aria-label={`Wallet: ${balance} Tokens`}>
+          <button onClick={() => open({ t: "wallet" })} className={cn("btn btn-ghost !gap-1.5 !px-2.5 !py-2 sm:!px-3", !user && "hidden sm:inline-flex")} aria-label={`Wallet: ${balance} Tokens`}>
             <Coins className="h-4 w-4 text-champagne" />
             <span className="font-bold">{user ? balance : 0}</span>
             <Plus className="hidden h-3.5 w-3.5 text-muted sm:block" />

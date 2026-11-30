@@ -48,7 +48,7 @@ export function HomeView() {
 
   return (
     <div className="space-y-5 pt-4">
-      <div className="md:hidden">
+      <div className="lg:hidden">
         <SearchPill variant="mobile" />
       </div>
 

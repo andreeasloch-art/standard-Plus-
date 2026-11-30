@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Ban, BadgeCheck, Building2, CalendarDays, Plane, Users, CheckCircle2, Crown, Flag, Lock, MapPin, MessageCircle, Play, ShoppingBag, Sparkles, Star, Video } from "lucide-react";
+import { Ban, BadgeCheck, Building2, CalendarDays, Plane, Users, CheckCircle2, Crown, Flag, Lock, MapPin, MessageCircle, Play, ShoppingBag, Sparkles, Star, Video, Bookmark } from "lucide-react";
 import { getProfile } from "@/lib/demo-data";
 import { dayState } from "@/lib/bookings";
 import { OFFER_LABELS, UNIT_LABELS } from "@/lib/config";
@@ -90,7 +90,10 @@ export function ProfileSheet({ id, tab = "about", productId, depth }: { id: stri
                 {agency && <> · <button onClick={() => open({ t: "agency", id: agency.id })} className="underline-offset-2 hover:underline"><Building2 className="mr-0.5 inline h-3.5 w-3.5" />{agency.name}</button></>}
               </p>
             </div>
-            <TipButton profileId={id} context="profil" size="lg" />
+            <div className="flex shrink-0 items-center gap-2">
+              <FavoriteButton id={id} />
+              <TipButton profileId={id} context="profil" size="lg" />
+            </div>
           </div>
         </div>
       </div>
@@ -436,3 +439,19 @@ function VideoTab({ profile }: { profile: Profile }) {
 }
 
 export { LoginHint } from "../LoginHint";
+
+/** Merken (Favorit) direkt im Profil */
+function FavoriteButton({ id }: { id: string }) {
+  const fav = useStore((s) => s.favorites.includes(id));
+  const toggle = useStore((s) => s.toggleFavorite);
+  return (
+    <button
+      onClick={() => toggle(id)}
+      aria-pressed={fav}
+      aria-label={fav ? "Aus Favoriten entfernen" : "Zu Favoriten"}
+      className="grid h-12 w-12 place-items-center rounded-full bg-white/90 shadow-lg transition active:scale-90"
+    >
+      <Bookmark className={cn("h-5 w-5", fav ? "fill-magenta text-magenta" : "text-[#2b2b2b]")} />
+    </button>
+  );
+}

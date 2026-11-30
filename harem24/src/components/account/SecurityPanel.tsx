@@ -250,7 +250,7 @@ export function PrivacyPanel() {
     const id = st.session!.accountId;
     if (mode === "export") {
       let data: unknown;
-      const sb = getSupabaseBrowser();
+      const sb = await getSupabaseBrowser();
       if (sb) data = (await sb.rpc("export_my_data")).data;
       else {
         // Alles, was über dich gespeichert ist – ohne Passwort-Hash und 2FA-Schlüssel
@@ -274,7 +274,7 @@ export function PrivacyPanel() {
       return;
     }
     if (word !== "LÖSCHEN") return setError("Bitte LÖSCHEN eintippen.");
-    const sb = getSupabaseBrowser();
+    const sb = await getSupabaseBrowser();
     if (sb) {
       const { error: err } = await sb.rpc("delete_my_account");
       if (err) return setError(err.message);
