@@ -32,6 +32,10 @@ const js = await build({
     "process.env.NEXT_PUBLIC_DEMO_MODE": '"true"',
     "process.env.NEXT_PUBLIC_SUPABASE_URL": '""',
     "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": '""',
+    "process.env.NEXT_PUBLIC_ALLOW_INDEXING": '"false"',
+    "process.env.NEXT_PUBLIC_SITE_URL": '"https://harem24.com"',
+    // Auffangnetz: jede weitere Einstellung ist in der Vorschau leer statt „process is not defined“
+    "process.env": "{}",
   },
   loader: { ".png": "dataurl" },
   logLevel: "warning",
@@ -44,6 +48,12 @@ let css = readFileSync(join(tmp, "out.css"), "utf8");
 css = css.replace(/\[data-theme=("?)dark\1\]/g, ':not(:root)[data-theme="dark"]');
 const iconData = "data:image/png;base64," + readFileSync(join(root, "src/app/icon.png")).toString("base64");
 const code = js.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
+// Sicherung: im Browser gibt es kein „process“ – übrig gebliebene Zugriffe würden die Vorschau leer lassen
+const leftover = code.match(/\bprocess\.(env|argv|cwd)\b[^;]{0,60}/g)?.filter((m) => !/typeof process/.test(m));
+if (leftover?.length) {
+  console.error("✖ Vorschau abgebrochen – Zugriffe auf process im Browser-Code:\n  " + [...new Set(leftover)].slice(0, 10).join("\n  "));
+  process.exit(1);
+}
 
 const html = `<!doctype html>
 <html lang="de" data-theme="light">

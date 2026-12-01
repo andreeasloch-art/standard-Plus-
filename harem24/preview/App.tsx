@@ -20,6 +20,12 @@ import Wallet from "@/app/wallet/page";
 import Anbieter from "@/app/anbieter/page";
 import AnbieterAnfragen from "@/app/anbieter/anfragen/page";
 import AdminVerifizierung from "@/app/admin/verifizierung/page";
+import PasswortVergessen from "@/app/passwort-vergessen/page";
+import PasswortNeu from "@/app/passwort-neu/page";
+import { CityProfiles } from "@/app/stadt/[slug]/CityProfiles";
+import { DEMO_PROFILES } from "@/lib/demo-data";
+import { COUNTRIES, countByCity } from "@/lib/filters";
+import { citySlug } from "@/lib/utils";
 
 const ROUTES: [string, () => ReactNode][] = [
   ["/", () => <Home />],
@@ -38,7 +44,25 @@ const ROUTES: [string, () => ReactNode][] = [
   ["/anbieter/anfragen", () => <AnbieterAnfragen />],
   ["/admin/verifizierung", () => <AdminVerifizierung />],
   ["/rechtliches/:seite", () => <Legal />],
+  ["/passwort-vergessen", () => <PasswortVergessen />],
+  ["/passwort-neu", () => <PasswortNeu />],
+  ["/stadt/:slug", () => <City />],
 ];
+
+/** Stadtseite (in der echten App serverseitig gerendert) */
+function City() {
+  const slug = parseHash(useHash()).path.split("/").pop() ?? "";
+  const c = COUNTRIES.flatMap((x) => x.cities.map((city) => ({ city, country: x.name }))).find((x) => citySlug(x.city) === slug);
+  if (!c) return <NotFound />;
+  const n = countByCity(DEMO_PROFILES).get(c.city) ?? 0;
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pt-6">
+      <h1 className="font-serif text-4xl sm:text-5xl">Escort, Begleitung & Live-Cams in {c.city}</h1>
+      <p className="max-w-3xl leading-relaxed text-ink/80">{n > 0 ? `${n} verifizierte Profile in ${c.city}` : `Bald verifizierte Profile in ${c.city}`} – jede Anbieterin per Ausweis und Live-Selfie geprüft, Fotos mit Prüfdatum, Bewertungen nur nach bezahlter Buchung.</p>
+      <CityProfiles city={c.city} country={c.country} />
+    </div>
+  );
+}
 
 function match(path: string) {
   const parts = path.replace(/\/+$/, "").split("/").filter(Boolean);
