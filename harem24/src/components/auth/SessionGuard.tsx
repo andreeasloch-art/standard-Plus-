@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { tabSessionAlive, useStore } from "@/lib/store";
+import { getCampaignCode, setCampaignCode } from "@/lib/campaign";
 
 export const IDLE_MINUTES = 30;
 const REMEMBER_DAYS = 30;
@@ -71,17 +72,16 @@ export function SessionGuard() {
     };
   }, [hydrated, router]);
 
-  // Kampagnen-Links (?c=code): Klick zählen, Code für eine spätere Anmeldung merken
+  // Kampagnen-Links (?c=code): Klick zählen. Bewusst OHNE Cookie/Speicher auf dem Gerät (§ 25 TDDDG) –
+  // der Code bleibt nur im Arbeitsspeicher dieser Seite, bis zur Registrierung oder bis zum Schließen.
   useEffect(() => {
     if (!hydrated) return;
     const code = new URLSearchParams(window.location.search).get("c");
-    if (!code || !/^[a-z0-9-]{3,24}$/.test(code)) return;
-    try {
-      if (sessionStorage.getItem("h24-campaign") === code) return; // pro Sitzung nur einmal
-      sessionStorage.setItem("h24-campaign", code);
-    } catch {}
+    if (!code || !/^[a-z0-9-]{3,24}$/.test(code) || getCampaignCode() === code) return;
+    setCampaignCode(code);
     // Demo: Zähler im lokalen Anbieterprofil. Produktion: POST /api/campaign → track_campaign()
     useStore.setState((s) => ({ provider: { ...s.provider, campaigns: s.provider.campaigns.map((c) => (c.code === code ? { ...c, clicks: c.clicks + 1 } : c)) } }));
+    void fetch("/api/campaign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, kind: "click" }) }).catch(() => {});
   }, [hydrated]);
 
   // Seitenwechsel zählt als Aktivität

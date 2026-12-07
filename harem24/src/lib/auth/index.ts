@@ -11,6 +11,7 @@ import { uid, useStore } from "@/lib/store";
 import type { DemoAccount, Gender, Role, User } from "@/lib/types";
 import { hashPassword, newRecoveryCodes, newTotpSecret, otpauthUri, sha256Hex, verifyPassword, verifyTotp } from "./crypto";
 import { checkPassword } from "./password";
+import { getCampaignCode, setCampaignCode } from "@/lib/campaign";
 
 export const AUTH_MODE: "supabase" | "demo" = SUPABASE_CONFIGURED ? "supabase" : "demo";
 const GENERIC = "E-Mail oder Passwort ist falsch.";
@@ -57,10 +58,12 @@ export async function signUp(input: SignUpInput): Promise<AuthResult> {
   const acc: DemoAccount = { id, email, username: input.username, pw: await hashPassword(input.password), createdAt: new Date().toISOString(), passwordChangedAt: new Date().toISOString(), user };
   st().createAccount(acc);
   st().startSession(id, { remember: false, mfa: false });
-  try {
-    const code = sessionStorage.getItem("h24-campaign");
-    if (code) useStore.setState((s) => ({ provider: { ...s.provider, campaigns: s.provider.campaigns.map((c) => (c.code === code ? { ...c, signups: c.signups + 1 } : c)) } }));
-  } catch {}
+  const code = getCampaignCode();
+  if (code) {
+    useStore.setState((s) => ({ provider: { ...s.provider, campaigns: s.provider.campaigns.map((c) => (c.code === code ? { ...c, signups: c.signups + 1 } : c)) } }));
+    void fetch("/api/campaign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, kind: "signup" }) }).catch(() => {});
+    setCampaignCode(null);
+  }
   return { ok: true };
 }
 

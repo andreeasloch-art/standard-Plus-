@@ -563,14 +563,24 @@ export const useStore = create<State>()(
       },
       updateAccount: (id, patch) => set((s) => ({ accounts: s.accounts.map((a) => (a.id === id ? { ...a, ...patch } : a)) })),
       deleteAccount: (id) => {
+        const email = get().accounts.find((a) => a.id === id)?.email;
         if (get().session?.accountId === id) get().logout("logout");
         set((s) => {
           const vaults = { ...s.vaults };
           const securityLog = { ...s.securityLog };
+          const authFails = { ...s.authFails };
           delete vaults[id];
           delete securityLog[id];
-          return { accounts: s.accounts.filter((a) => a.id !== id), vaults, securityLog };
+          if (email) delete authFails[email]; // auch die E-Mail im Fehlversuch-Zähler entfernen
+          return { accounts: s.accounts.filter((a) => a.id !== id), vaults, securityLog, authFails };
         });
+        // Sitzungs-Merker und Cookie vom Gerät entfernen – nach der Löschung bleibt nichts zurück
+        try {
+          ["h24-live-notified", "h24-reminded"].forEach((k) => sessionStorage.removeItem(k));
+          document.cookie = "h24_alive=; path=/; max-age=0";
+        } catch {
+          /* Speicher gesperrt */
+        }
       },
       startSession: (accountId, { remember, mfa, user }) => {
         const acc = get().accounts.find((a) => a.id === accountId);
