@@ -27,9 +27,10 @@ update spend_limits set monthly_tokens = 1;
 select 'K Limit selbst überschreiben: ' || monthly_tokens from spend_limits;
 -- Kampagnen-Zähler nur über die Funktion
 reset role; set role anon;
-select public.track_campaign('insta-ab12', 'click');
-select public.track_campaign('insta-ab12', 'evil');
+select public.track_campaign('insta-ab12', 'click');   -- direkt: verweigert (nur Server)
 reset role;
+select public.track_campaign('insta-ab12', 'click');   -- Server (Service-Role)
+select public.track_campaign('insta-ab12', 'evil');
 select 'L Kampagne: ' || clicks || ' Klick, ' || signups || ' Anmeldungen' from campaigns;
 -- Anbieter: Foto-Prüfung fälschen, Zähler fälschen, „Jetzt verfügbar“ zu lange
 set role authenticated;
