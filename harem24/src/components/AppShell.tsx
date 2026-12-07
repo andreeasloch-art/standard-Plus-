@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, CalendarDays, Coins, Compass, Globe, Home, LayoutDashboard, MessageCircle, Plus, Search, User as UserIcon } from "lucide-react";
+import { Bell, CalendarDays, Coins, Compass, Globe, Home, LayoutDashboard, MessageCircle, Plus, Search, User as UserIcon, LogOut } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { SearchPill } from "./SearchPill";
 import { Logo } from "./Logo";
 import { SheetHost } from "./sheets/SheetHost";
 import { SessionGuard } from "./auth/SessionGuard";
+import { signOut } from "@/lib/auth";
 import { Footer } from "./Footer";
 import { SpendNoticeToast } from "./account/SpendLimitCard";
 import { ServiceWorkerRegistration } from "./AppInstall";
@@ -132,6 +133,7 @@ function LanguageMenu() {
 }
 
 function AccountMenu() {
+  const router = useRouter();
   const user = useStore((s) => s.user);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -154,11 +156,22 @@ function AccountMenu() {
           <Link href="/konto" className={item}><UserIcon className="h-4 w-4" /> Mein Konto</Link>
           <Link href="/buchungen" className={item}><CalendarDays className="h-4 w-4" /> Meine Buchungen</Link>
           <Link href="/chat" className={item}><MessageCircle className="h-4 w-4" /> Chats</Link>
+          <Link href="/wallet" className={item}><Coins className="h-4 w-4" /> Wallet</Link>
           {user.roles.includes("anbieter") ? (
             <Link href="/anbieter" className={item}><LayoutDashboard className="h-4 w-4 text-gold" /> Anbieter-Bereich</Link>
           ) : (
             <Link href="/verifizierung" className={item}><LayoutDashboard className="h-4 w-4 text-gold" /> Anbieter:in werden</Link>
           )}
+          <div className="my-1 border-t border-line" />
+          <button
+            className={cn(item, "w-full text-left")}
+            onClick={async () => {
+              await signOut();
+              router.push("/");
+            }}
+          >
+            <LogOut className="h-4 w-4" /> Abmelden
+          </button>
         </div>
       )}
     </div>

@@ -23,9 +23,10 @@ import {
 import { useStore } from "@/lib/store";
 import { cn, eur } from "@/lib/utils";
 import { ProfileVisual } from "@/components/ProfileVisual";
+import { hoursSummary, withinHours } from "@/lib/trust";
 
-const TIMES = Array.from({ length: 30 }, (_, i) => {
-  const m = 9 * 60 + i * 30; // 09:00 – 23:30
+const TIMES = Array.from({ length: 48 }, (_, i) => {
+  const m = i * 30; // 00:00 – 23:30 (viele arbeiten bis spät in die Nacht)
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 });
 
@@ -101,6 +102,13 @@ export function BookingForm({
     return d.toISOString();
   })();
   const endIso = startIso ? endOf(startIso, sel.unit, qty) : null;
+  const inHoursAt = (t: string) => {
+    const d = new Date();
+    d.setDate(d.getDate() + (dayOffset ?? 0));
+    const [hh, mm] = t.split(":").map(Number);
+    d.setHours(hh, mm, 0, 0);
+    return withinHours(profile, d);
+  };
   const tooSoon = startIso ? new Date(startIso).getTime() < Date.now() + MIN_LEAD_HOURS * 3.6e6 : false;
 
   /** Mehrtägige Buchungen dürfen keine belegten Tage überspannen */
@@ -220,7 +228,7 @@ export function BookingForm({
               <label className="flex items-center gap-2 text-sm">
                 <Clock className="h-4 w-4 text-muted" /> Beginn
                 <select className="input !w-28" value={time} onChange={(e) => setTime(e.target.value)}>
-                  {TIMES.map((t) => <option key={t}>{t}</option>)}
+                  {TIMES.map((t) => <option key={t} value={t}>{t}{dayOffset !== null && !inHoursAt(t) ? " · außerhalb" : ""}</option>)}
                 </select>
               </label>
               {startIso && endIso && (
@@ -230,6 +238,11 @@ export function BookingForm({
               )}
             </div>
             {tooSoon && <Warn>Frühestens {MIN_LEAD_HOURS} Stunden ab jetzt buchbar.</Warn>}
+            {startIso && !tooSoon && !withinHours(profile, new Date(startIso)) && (
+              <p className="mt-2 rounded-xl bg-champagne/15 px-3 py-2 text-xs text-ink">
+                Außerhalb von {profile.displayName}s Arbeitszeiten ({hoursSummary(profile)}). Du kannst trotzdem anfragen – eine Zusage ist dann weniger wahrscheinlich.
+              </p>
+            )}
             {spansBlocked && <Warn>Der Zeitraum überschneidet sich mit einem belegten Tag.</Warn>}
           </Section>
 

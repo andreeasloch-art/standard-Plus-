@@ -9,7 +9,7 @@ import { useUI } from "@/lib/ui";
 import { useT } from "@/lib/i18n";
 import { useTranslated } from "@/lib/translate";
 import { TipButton } from "./tips/Tips";
-import { scanMessage } from "@/lib/safety";
+import { bannedWordsFor, hitsBannedWord, scanMessage } from "@/lib/safety";
 import { getProfile } from "@/lib/demo-data";
 import { useStore } from "@/lib/store";
 import { cn, tokensToEur } from "@/lib/utils";
@@ -97,6 +97,8 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
     e.preventDefault();
     const t = text.trim();
     if (!t || !canSend) return;
+    const blockedWord = hitsBannedWord(t, bannedWordsFor(profile));
+    if (blockedWord) return setRisk({ block: true, reasons: [`„${blockedWord}“ – ${profile.displayName} möchte solche Nachrichten nicht erhalten (ihre Grenzen)`] });
     const scan = scanMessage(t);
     if (scan.block) return setRisk({ block: true, reasons: scan.reasons });
     if (scan.warn && risk?.confirmedFor !== t) return setRisk({ block: false, reasons: scan.reasons });
@@ -149,7 +151,12 @@ export function ChatView({ convId: id, embedded = false }: { convId: string; emb
             <StatusBadge profile={profile} className="!px-1.5 !py-0 text-[10px]" />
           </div>
         </Link>
-        <button className="btn btn-violet !px-3 !py-2" disabled title="Private Show folgt mit Cam-Streaming">
+        <button
+          className="btn btn-violet !px-3 !py-2"
+          onClick={() => openSheet(profile.status === "live" ? { t: "live", id: profile.id } : { t: "profile", id: profile.id, tab: "video" })}
+          aria-label={profile.status === "live" ? `Live-Show von ${profile.displayName} öffnen` : "Videochat anfragen"}
+          title={profile.status === "live" ? "Live-Show öffnen" : "Videochat anfragen"}
+        >
           <Video className="h-4 w-4" />
         </button>
         <div className="relative">

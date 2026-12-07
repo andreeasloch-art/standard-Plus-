@@ -6,6 +6,7 @@ import { BarChart3, CalendarClock, CheckCircle2, Coins, ImagePlus, MapPin, Radio
 import { CITIES, COMMISSION } from "@/lib/config";
 import { BLACKLIST_REASONS, tourLabel } from "@/lib/extras";
 import { bookingEarningsNet } from "@/lib/bookings";
+import { TRAIT_OPTIONS } from "@/lib/trust";
 import { COUNTRIES } from "@/lib/filters";
 import { useUI } from "@/lib/ui";
 import { AUDIENCE_LABELS, BOOST_DURATIONS, BOOST_PACKAGES, isActiveBoost, type BoostAudience, type BoostKind } from "@/lib/boost";
@@ -17,7 +18,7 @@ import { cn, eur, tokensToEur } from "@/lib/utils";
 import type { ChatPricing } from "@/lib/types";
 import { Sheet } from "../sheet/Sheet";
 import { ProviderBookings } from "../ProviderBookings";
-import { AvailabilityPanel, PromotionsPanel, ProtectionPanel, StatsPanel } from "./GrowthPanels";
+import { AvailabilityPanel, ProfilePreviewPanel, PromotionsPanel, ProtectionPanel, StatsPanel } from "./GrowthPanels";
 
 const TITLES: Record<DashPanel, string> = {
   live: "Live gehen",
@@ -39,6 +40,7 @@ const TITLES: Record<DashPanel, string> = {
   schutz: "Privatsphäre & Schutz",
   aktionen: "Aktionen & Links",
   statistik: "Statistik",
+  vorschau: "So sehen Kund:innen dich",
 };
 
 export function DashPanelSheet({ panel, depth }: { panel: DashPanel; depth: number }) {
@@ -63,6 +65,7 @@ export function DashPanelSheet({ panel, depth }: { panel: DashPanel; depth: numb
       {panel === "schutz" && <ProtectionPanel />}
       {panel === "aktionen" && <PromotionsPanel />}
       {panel === "statistik" && <StatsPanel />}
+      {panel === "vorschau" && <ProfilePreviewPanel />}
     </Sheet>
   );
 }
@@ -529,6 +532,17 @@ function ServicesPanel() {
         <NumberField label="Stundenpreis (€)" value={provider.hourly} min={50} max={5000} onChange={(v) => setProvider({ hourly: v })} />
         <NumberField label="Abo (€ / Monat)" value={Math.round(provider.subscriptionEur)} min={3} max={100} onChange={(v) => setProvider({ subscriptionEur: v })} />
       </div>
+      <div>
+        <span className="label">Merkmale (für die Suche)</span>
+        <div className="flex flex-wrap gap-1.5">
+          {TRAIT_OPTIONS.map((t) => {
+            const on = (provider.traits ?? []).includes(t);
+            return (
+              <button key={t} onClick={() => setProvider({ traits: on ? provider.traits.filter((x) => x !== t) : [...(provider.traits ?? []), t] })} aria-pressed={on} className={cn("chip !py-1.5", on && "!border-magenta !bg-magenta/10 text-magenta")}>{t}</button>
+            );
+          })}
+        </div>
+      </div>
       <p className="text-[11px] text-muted">Videochat-Minutenpreise stellst du unter „Live gehen“ ein, Chat-Preise unter „Chats“.</p>
     </div>
   );
@@ -687,6 +701,7 @@ function BlacklistPanel() {
                 <span className="chip !bg-red-500/10 text-red-300">{e.reason}</span>
                 {e.example && <span className="chip text-muted">Beispiel</span>}
                 {e.status === "in_pruefung" && <span className="chip text-gold">in Prüfung</span>}
+                {e.status === "abgelehnt" && <span className="chip text-muted">abgelehnt</span>}
               </span>
             </div>
             <p className="mt-1 text-ink/80">{e.details}</p>

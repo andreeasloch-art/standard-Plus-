@@ -189,6 +189,7 @@ export interface ProviderSettings {
   recordLive: boolean;
   promos: SubPromo[];
   campaigns: Campaign[];
+  traits: string[];
 }
 
 export interface Campaign {
@@ -242,7 +243,7 @@ export interface BlacklistEntry {
   client: string;
   reason: string;
   details: string;
-  status: "in_pruefung" | "freigegeben";
+  status: "in_pruefung" | "freigegeben" | "abgelehnt";
   at: string;
   example?: boolean;
 }
@@ -269,7 +270,7 @@ interface State {
   superLiked: string[];
   conversations: Conversation[];
   blocked: string[];
-  reports: { id: string; profileId: string; reason: string; details: string; at: string }[];
+  reports: { id: string; profileId: string; reason: string; details: string; at: string; done?: boolean }[];
   submissions: VerificationSubmission[];
   filters: Filters;
   notifications: Notification[];
@@ -479,6 +480,7 @@ export const useStore = create<State>()(
         recordLive: true,
         promos: [],
         campaigns: [],
+        traits: [],
       },
       myContent: [],
       myProducts: [],

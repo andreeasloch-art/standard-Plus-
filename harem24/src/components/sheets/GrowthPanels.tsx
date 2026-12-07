@@ -8,6 +8,9 @@ import { uid, useStore, type Campaign } from "@/lib/store";
 import { isAvailableNow, PHOTO_CHECK_DAYS, WEEKDAYS } from "@/lib/trust";
 import type { SubPromo } from "@/lib/types";
 import { cn, eur } from "@/lib/utils";
+import { buildMyProfile } from "@/lib/myprofile";
+import { ProfileTile } from "../ProfileTile";
+import { TrustPanel } from "./ProfileSheet";
 
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -318,6 +321,44 @@ export function StatsPanel() {
         ))}
       </section>
       <p className="flex items-start gap-2 text-xs text-muted"><Megaphone className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Alle Zahlen stammen aus deinem Konto. Profilaufrufe kommen hinzu, sobald der Server angebunden ist – geschätzte Zahlen zeigen wir nie.</p>
+    </div>
+  );
+}
+
+/* ───────────── Profil-Vorschau: So sehen Kund:innen dich ───────────── */
+export function ProfilePreviewPanel() {
+  const user = useStore((s) => s.user);
+  const provider = useStore((s) => s.provider);
+  const content = useStore((s) => s.myContent);
+  const products = useStore((s) => s.myProducts);
+  if (!user) return null;
+  const me = buildMyProfile(user, provider, content, products);
+  const privacy = user.privacy ?? { hideOnline: false, hideFromSearchEngines: true, hideLastSeen: true };
+  const gb = provider.geoBlock;
+  const rows: [string, string, boolean][] = [
+    ["Verifizierung", user.verification === "approved" ? "abgeschlossen – Abzeichen „Verifiziert“" : "noch offen – ohne sie bist du nicht öffentlich", user.verification === "approved"],
+    ["Unsichtbar für", gb.countries.length || gb.cities.length ? [...gb.countries, ...gb.cities].join(", ") : "niemanden (kein Geo-Blocking)", true],
+    ["Online-Status", privacy.hideOnline ? "verborgen" : "sichtbar", true],
+    ["„Zuletzt gesehen“", privacy.hideLastSeen ? "verborgen" : "sichtbar", true],
+    ["Suchmaschinen", privacy.hideFromSearchEngines ? "nicht auffindbar" : "auffindbar über Stadtseiten", true],
+  ];
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted">So erscheinst du in der Übersicht und oben in deinem Profil. Alles kommt aus deinen Einstellungen – ändere sie, und die Vorschau ändert sich mit.</p>
+      <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
+        <div className="pointer-events-none" aria-label="Kachel-Vorschau">
+          <ProfileTile profile={me} onOpen={() => {}} />
+        </div>
+        <TrustPanel profile={me} preview />
+      </div>
+      <ul className="divide-y divide-line rounded-2xl bg-base-2 px-4 text-sm">
+        {rows.map(([k, v, ok]) => (
+          <li key={k} className="flex flex-wrap justify-between gap-2 py-2.5">
+            <span className="text-muted">{k}</span>
+            <b className={ok ? "" : "text-gold"}>{v}</b>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

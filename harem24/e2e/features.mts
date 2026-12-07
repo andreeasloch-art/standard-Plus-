@@ -135,5 +135,41 @@ await step('App: Service Worker & offline', async () => {
   const t = await q.locator('body').innerText(); await ctx.close();
   check(/Keine Verbindung/.test(t), 'keine Offline-Seite'); return `${cached.length} statische Dateien im Cache, keine Inhalte`;
 });
+await step('Wortfilter aus den Grenzen der Anbieterin', async () => {
+  await p.goto(B + '/profil/ana-koln'); await p.waitForTimeout(500); await p.getByRole('tab', { name: 'Chat', exact: true }).click(); await p.waitForTimeout(400);
+  const box = p.locator(`${D} input[placeholder="Nachricht schreiben …"]`);
+  if (!(await box.isEnabled())) return 'übersprungen (Chat kostenpflichtig gesperrt)';
+  await box.fill('Geht es auch ohne Gummi?'); await p.locator(`${D} button[aria-label="Senden"]`).click(); await p.waitForTimeout(200);
+  check(await p.locator(`${D} [role=alert]:has-text("Nicht gesendet")`).count() === 1, 'nicht blockiert');
+});
+await step('Buchung: Hinweis außerhalb der Arbeitszeiten', async () => {
+  await p.goto(B + '/buchen/leonie-munchen'); await p.waitForTimeout(500);
+  await p.locator('button[aria-label$=" frei"]').nth(2).click();
+  const opts = await p.locator('main select').filter({ hasText: '23:30' }).locator('option').allInnerTexts();
+  check(opts.length === 48, `Uhrzeiten: ${opts.length}`);
+  const outside = opts.find((o) => o.includes('außerhalb'))!.split(' ')[0];
+  await p.locator('main select').filter({ hasText: '23:30' }).selectOption(outside); await p.waitForTimeout(200);
+  check(await p.locator('text=/Außerhalb von Leonies Arbeitszeiten/').count() === 1, 'kein Hinweis'); return `z. B. ${outside} markiert`;
+});
+await step('Konto-Menü: Abmelden', async () => {
+  await p.goto(B); await p.click('header button[aria-label="Konto-Menü"]'); await p.click('header button:has-text("Abmelden")'); await p.waitForTimeout(500);
+  check((await st(p)).user === null, 'noch angemeldet');
+});
+await step('Selfie → Moderation → Siegel in der Profil-Vorschau', async () => {
+  await pv.goto(B + '/anbieter'); await pv.click('main button:has-text("Verfügbarkeit")'); await pv.waitForTimeout(300);
+  await pv.locator(`${D} input[type=file]`).setInputFiles({ name: 'selfie.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') }); await pv.waitForTimeout(200);
+  check(await pv.locator(`${D} >> text=/Eingereicht am/`).count() === 1, 'nicht eingereicht'); await pv.keyboard.press('Escape');
+  await pv.goto(B + '/anbieter'); await pv.click('main button:has-text("Profil-Vorschau")'); await pv.waitForTimeout(300);
+  check(await pv.locator(`${D} >> text=Fotos noch nicht geprüft`).count() === 1, 'Vorschau zeigt Siegel zu früh'); await pv.keyboard.press('Escape');
+  await pv.evaluate(() => { const k = 'harem24-demo'; const x = JSON.parse(localStorage.getItem(k)!); x.state.session.mfa = true; localStorage.setItem(k, JSON.stringify(x)); });
+  await pv.goto(B + '/admin/verifizierung'); await pv.waitForTimeout(500); await pv.click('button:has-text("Fotos bestätigen")'); await pv.waitForTimeout(200);
+  await pv.goto(B + '/anbieter'); await pv.click('main button:has-text("Profil-Vorschau")'); await pv.waitForTimeout(300);
+  check(await pv.locator(`${D} >> text=/Fotos echt · geprüft am/`).count() === 1, 'Siegel fehlt nach Bestätigung');
+});
+await step('Inhalt hochladen → Moderation gibt frei', async () => {
+  await pv.evaluate(() => { const k = 'harem24-demo'; const x = JSON.parse(localStorage.getItem(k)!); x.state.myContent = [{ id: 'c1', kind: 'photo', title: 'Testbild', visibility: 'abo', status: 'in_pruefung', at: new Date().toISOString(), source: 'upload', withCoPerformer: false }]; localStorage.setItem(k, JSON.stringify(x)); });
+  await pv.goto(B + '/admin/verifizierung'); await pv.waitForTimeout(500); await pv.click('button:text-is("Freigeben")'); await pv.waitForTimeout(200);
+  check((await st(pv)).myContent[0].status === 'freigegeben', 'nicht freigegeben');
+});
 console.log(results.join('\n')); console.log('JS-Fehler:', errors.length ? errors : 'keine');
 await b.close();

@@ -91,6 +91,7 @@ function Head({ b }: { b: Booking }) {
         <div className="text-sm text-muted">
           für <b className="text-ink">{p?.displayName}</b> · von <b className="text-ink">{b.clientName}</b>{" "}
           <span className="chip !py-0 text-[10px] text-sky-300"><BadgeCheck className="h-3 w-3" /> 18+ geprüft</span>
+          <ClientPresence clientId={b.clientId} />
         </div>
         <span className="text-sm">
           <b className="text-gold">{eur(b.priceEur)}</b> <span className="text-xs text-muted">(du erhältst {eur(net)})</span>
@@ -207,4 +208,16 @@ function UpcomingCard({ b }: { b: Booking }) {
       </p>
     </article>
   );
+}
+
+/** Online-Status / „zuletzt aktiv“ der Kund:in – nur, wenn sie das nicht in ihren Privatsphäre-Einstellungen verborgen hat */
+function ClientPresence({ clientId }: { clientId: string }) {
+  const me = useStore((s) => s.user);
+  const session = useStore((s) => s.session);
+  if (!me || me.id !== clientId || !session) return null; // Produktion: Presence-Daten der Kund:in vom Server
+  const privacy = me.privacy ?? { hideOnline: false, hideLastSeen: true, hideFromSearchEngines: true };
+  const mins = Math.round((Date.now() - new Date(session.lastActive).getTime()) / 6e4);
+  const parts = [privacy.hideOnline ? "" : mins < 5 ? "online" : "", privacy.hideLastSeen ? "" : mins < 5 ? "" : `zuletzt aktiv vor ${mins < 60 ? `${mins} Min.` : `${Math.round(mins / 60)} Std.`}`].filter(Boolean);
+  if (!parts.length) return null;
+  return <span className="ml-1 text-[11px] text-emerald-700">● {parts.join(" · ")}</span>;
 }

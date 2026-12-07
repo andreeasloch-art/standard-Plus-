@@ -33,3 +33,13 @@ export const hitsBannedWord = (text: string, words: string[]) => {
   const t = text.toLowerCase();
   return words.find((w) => w && t.includes(w.toLowerCase()));
 };
+
+/** No-Gos der Anbieterin als Wortfilter: „Ohne Schutz“ → „ohne schutz“, „ohne gummi“ … */
+const NOGO_WORDS: Record<string, string[]> = {
+  "ohne schutz": ["ohne schutz", "ohne gummi", "ohne kondom", "tabulos ohne"],
+  drogen: ["drogen", "koks", "kokain", "chems"],
+};
+export function bannedWordsFor(p: { noGos: string[]; bannedWords?: string[] }) {
+  const fromNoGos = p.noGos.flatMap((n) => NOGO_WORDS[n.toLowerCase()] ?? []);
+  return [...new Set([...fromNoGos, ...(p.bannedWords ?? [])])];
+}

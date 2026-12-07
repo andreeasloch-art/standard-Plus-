@@ -475,12 +475,17 @@ function FavoriteButton({ id }: { id: string }) {
 }
 
 /** Echtheit, Antwortzeit, Zuverlässigkeit, Arbeitszeiten – aus echten Daten, nie geschätzt */
-function TrustPanel({ profile }: { profile: Profile }) {
+export function TrustPanel({ profile, preview = false }: { profile: Profile; preview?: boolean }) {
   const photo = photoCheck(profile);
   const working = withinHours(profile);
+  const noPhotoCheck = !profile.photosVerifiedAt || new Date(profile.photosVerifiedAt).getTime() <= 0;
   const rows: { icon: React.ComponentType<{ className?: string }>; title: string; sub: string; ok?: boolean }[] = [
-    { icon: Camera, title: photo.fresh ? `Fotos echt · geprüft am ${photo.label}` : "Foto-Prüfung fällig", sub: photo.fresh ? "Live-Selfie mit den Profilfotos abgeglichen" : `letzte Prüfung vor ${photo.days} Tagen`, ok: photo.fresh },
-    { icon: Clock, title: responseLabel(profile.responseMinutes), sub: "Median der ersten Antwort, letzte 30 Tage" },
+    noPhotoCheck
+      ? { icon: Camera, title: "Fotos noch nicht geprüft", sub: "Echtheits-Selfie unter „Verfügbarkeit“ aufnehmen", ok: false }
+      : { icon: Camera, title: photo.fresh ? `Fotos echt · geprüft am ${photo.label}` : "Foto-Prüfung fällig", sub: photo.fresh ? "Live-Selfie mit den Profilfotos abgeglichen" : `letzte Prüfung vor ${photo.days} Tagen`, ok: photo.fresh },
+    preview && profile.responseMinutes <= 0
+      ? { icon: Clock, title: "Antwortzeit folgt", sub: "wird aus deinen ersten Chats berechnet" }
+      : { icon: Clock, title: responseLabel(profile.responseMinutes), sub: "Median der ersten Antwort, letzte 30 Tage" },
     { icon: ShieldCheck, title: reliabilityLabel(profile.reliability), sub: "Zuverlässigkeit der letzten 90 Tage", ok: profile.reliability.providerCancels === 0 },
     { icon: CalendarClock, title: hoursSummary(profile), sub: working ? "gerade in den Arbeitszeiten" : "gerade außerhalb der Arbeitszeiten", ok: working },
   ];

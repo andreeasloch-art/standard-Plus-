@@ -83,6 +83,8 @@ function AdminQueue() {
         </div>
       </section>
 
+      <ModerationExtras />
+
       <section>
         <h2 className="mb-3 font-serif text-xl">Meldungen ({reports.length})</h2>
         {reports.length === 0 && <p className="card p-6 text-center text-muted">Keine Meldungen.</p>}
@@ -94,12 +96,90 @@ function AdminQueue() {
                 {urgent && <span className="chip mb-2 !bg-red-600 text-white">PRIORITÄT</span>}
                 <div><b>{getProfile(r.profileId)?.displayName}</b> – {r.reason}</div>
                 {r.details && <p className="mt-1 text-muted">{r.details}</p>}
-                <p className="mt-1 text-[11px] text-muted">{new Date(r.at).toLocaleString("de-DE")}</p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="text-[11px] text-muted">{new Date(r.at).toLocaleString("de-DE")}</p>
+                  {r.done ? (
+                    <span className="chip text-emerald-700">erledigt</span>
+                  ) : (
+                    <button className="btn btn-ghost !py-1 text-xs" onClick={() => useStore.setState((st) => ({ reports: st.reports.map((x) => (x.id === r.id ? { ...x, done: true } : x)) }))}>Als erledigt markieren</button>
+                  )}
+                </div>
               </li>
             );
           })}
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Foto-Echtheit bestätigen und Warnliste prüfen (Vier-Augen-Prinzip in Produktion) */
+function ModerationExtras() {
+  const provider = useStore((s) => s.provider);
+  const user = useStore((s) => s.user);
+  // Rohdaten auswählen und erst danach filtern – ein Filter im Selektor erzeugt bei jedem Render
+  // eine neue Liste und damit eine Endlosschleife (React-Fehler #185)
+  const allEntries = useStore((s) => s.blacklist);
+  const blacklist = allEntries.filter((b) => !b.example);
+  const setProvider = useStore((s) => s.setProvider);
+  const content = useStore((s) => s.myContent);
+  const pendingPhoto = !!provider.photoCheckSubmittedAt && (!provider.photosVerifiedAt || new Date(provider.photoCheckSubmittedAt) > new Date(provider.photosVerifiedAt));
+  const setEntry = (id: string, status: "freigegeben" | "abgelehnt") => useStore.setState((st) => ({ blacklist: st.blacklist.map((b) => (b.id === id ? { ...b, status } : b)) }));
+  return (
+    <>
+      <section>
+        <h2 className="mb-3 font-serif text-xl">Foto-Echtheit ({pendingPhoto ? 1 : 0})</h2>
+        {pendingPhoto ? (
+          <article className="card flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+            <span><b>{user?.username}</b> · Echtheits-Selfie vom {new Date(provider.photoCheckSubmittedAt!).toLocaleString("de-DE")}<br /><span className="text-xs text-muted">Selfie mit den Profilfotos vergleichen (Gesicht, Tattoos, Statur). Selfie wird nach der Prüfung gelöscht.</span></span>
+            <span className="flex gap-2">
+              <button className="btn btn-primary" onClick={() => setProvider({ photosVerifiedAt: new Date().toISOString() })}>Fotos bestätigen</button>
+              <button className="btn btn-ghost text-red-600" onClick={() => setProvider({ photoCheckSubmittedAt: undefined })}>Ablehnen</button>
+            </span>
+          </article>
+        ) : (
+          <p className="card p-6 text-center text-muted">Keine offenen Foto-Prüfungen.</p>
+        )}
+      </section>
+      <section>
+        <h2 className="mb-3 font-serif text-xl">Inhalte ({content.filter((c) => c.status === "in_pruefung").length} offen)</h2>
+        {content.filter((c) => c.status === "in_pruefung").length === 0 ? (
+          <p className="card p-6 text-center text-muted">Keine Inhalte in Prüfung.</p>
+        ) : (
+          <ul className="space-y-2">
+            {content.filter((c) => c.status === "in_pruefung").map((c) => (
+              <li key={c.id} className="card flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                <span><b>{c.title}</b> · {c.kind === "video" ? "Video" : "Foto"} · {c.visibility === "public" ? "öffentlich" : c.visibility === "abo" ? "Abo" : "PPV"}{c.withCoPerformer ? " · mit weiterer Person (Einverständnis prüfen)" : ""}</span>
+                <span className="flex gap-2">
+                  <button className="btn btn-primary !py-1.5 text-xs" onClick={() => useStore.setState((st) => ({ myContent: st.myContent.map((x) => (x.id === c.id ? { ...x, status: "freigegeben" as const } : x)) }))}>Freigeben</button>
+                  <button className="btn btn-ghost !py-1.5 text-xs text-red-600" onClick={() => useStore.setState((st) => ({ myContent: st.myContent.filter((x) => x.id !== c.id) }))}>Ablehnen & löschen</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section>
+        <h2 className="mb-3 font-serif text-xl">Warnliste ({blacklist.filter((b) => b.status === "in_pruefung").length} offen)</h2>
+        {blacklist.length === 0 && <p className="card p-6 text-center text-muted">Keine Einträge.</p>}
+        <ul className="space-y-2">
+          {blacklist.map((b) => (
+            <li key={b.id} className="card p-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span><b>{b.client}</b> – {b.reason}</span>
+                <span className={cn("chip", b.status === "freigegeben" && "text-emerald-700", b.status === "abgelehnt" && "text-red-600")}>{b.status === "in_pruefung" ? "in Prüfung" : b.status}</span>
+              </div>
+              <p className="mt-1 text-muted">{b.details}</p>
+              {b.status === "in_pruefung" && (
+                <div className="mt-2 flex gap-2">
+                  <button className="btn btn-primary !py-1.5 text-xs" onClick={() => setEntry(b.id, "freigegeben")}>Freigeben (sichtbar für verifizierte Anbieter:innen, 12 Monate)</button>
+                  <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => setEntry(b.id, "abgelehnt")}>Ablehnen</button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }
