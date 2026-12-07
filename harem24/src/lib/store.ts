@@ -243,7 +243,8 @@ export interface BlacklistEntry {
   client: string;
   reason: string;
   details: string;
-  status: "in_pruefung" | "freigegeben" | "abgelehnt";
+  status: "in_pruefung" | "freigegeben" | "abgelehnt" | "widersprochen";
+  objection?: string;
   at: string;
   example?: boolean;
 }
@@ -399,6 +400,8 @@ interface State {
   addTour: (t: { city: string; from: string; to: string }) => void;
   removeTour: (id: string) => void;
   addBlacklist: (e: { client: string; reason: string; details: string }) => void;
+  /** Widerspruch der betroffenen Person: Eintrag ist sofort ausgeblendet, bis die Moderation neu entscheidet */
+  objectBlacklist: (id: string, statement: string) => void;
   setTrustedContact: (c: { name: string; phone: string }) => void;
   startCheckin: (place: string, until: string) => void;
   confirmSafe: (id: string) => void;
@@ -1107,6 +1110,11 @@ export const useStore = create<State>()(
       addTour: (t) => set((st) => ({ myTours: [...st.myTours, { ...t, id: uid() }].sort((a, b) => a.from.localeCompare(b.from)) })),
       removeTour: (id) => set((st) => ({ myTours: st.myTours.filter((x) => x.id !== id) })),
       addBlacklist: (e) => set((st) => ({ blacklist: [{ ...e, id: uid(), status: "in_pruefung", at: now() }, ...st.blacklist] })),
+      objectBlacklist: (id, statement) => {
+        set((st) => ({ blacklist: st.blacklist.map((b) => (b.id === id && (b.status === "in_pruefung" || b.status === "freigegeben") ? { ...b, status: "widersprochen", objection: statement.slice(0, 1000) } : b)) }));
+        const s = get().session;
+        if (s) get().logSecurity(s.accountId, "warning_objection");
+      },
       setTrustedContact: (trustedContact) => set({ trustedContact }),
       startCheckin: (place, until) => set((st) => ({ checkins: [{ id: uid(), place, until, status: "aktiv", at: now() }, ...st.checkins] })),
       confirmSafe: (id) => set((st) => ({ checkins: st.checkins.map((c) => (c.id === id ? { ...c, status: "sicher" } : c)) })),

@@ -23,6 +23,8 @@ const EVENT_LABEL: Record<SecurityEventKind, string> = {
   mfa_disabled: "Zwei-Faktor deaktiviert",
   recovery_used: "Wiederherstellungscode benutzt",
   data_export: "Daten heruntergeladen",
+  kyc_viewed: "Verifizierungsunterlagen von der Moderation angesehen",
+  warning_objection: "Widerspruch gegen Warnhinweis eingelegt",
 };
 const WARN: SecurityEventKind[] = ["login_failed", "locked", "mfa_disabled", "recovery_used"];
 
@@ -301,6 +303,7 @@ export function PrivacyPanel() {
           </label>
         ))}
       </div>
+      {!user.roles.includes("anbieter") && <WarningsAboutMe username={user.username} />}
       <div className="flex flex-wrap gap-2">
         <button className="btn btn-ghost" onClick={() => { setMode(mode === "export" ? null : "export"); setError(""); }}><Download className="h-4 w-4" /> Meine Daten herunterladen</button>
         <button className="btn btn-ghost text-red-600" onClick={() => { setMode(mode === "delete" ? null : "delete"); setError(""); }}><Trash2 className="h-4 w-4" /> Konto löschen</button>
@@ -324,6 +327,44 @@ export function PrivacyPanel() {
             {mode === "export" ? "Herunterladen" : "Konto endgültig löschen"}
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Warnhinweise über die eigene Person (Art. 15 / Art. 21 DSGVO): einsehen und widersprechen – ohne zu erfahren, wer gemeldet hat */
+function WarningsAboutMe({ username }: { username: string }) {
+  const all = useStore((s) => s.blacklist);
+  const object = useStore((s) => s.objectBlacklist);
+  const [open, setOpen] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const mine = all.filter((b) => !b.example && b.client.toLowerCase() === username.toLowerCase());
+  return (
+    <div className="rounded-2xl bg-base-2 p-4 text-sm">
+      <p className="font-semibold">Warnhinweise über dich</p>
+      <p className="mt-0.5 text-xs text-muted">Verifizierte Anbieter:innen können nach Treffen sachliche Warnhinweise melden. Du siehst hier jeden Eintrag über dich und kannst widersprechen – der Eintrag wird dann sofort ausgeblendet, bis die Moderation neu entscheidet. Wer gemeldet hat, wird zum Schutz der Anbieter:innen nicht angezeigt.</p>
+      {mine.length === 0 ? (
+        <p className="mt-2 text-xs text-muted">Keine Einträge.</p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {mine.map((b) => (
+            <li key={b.id} className="rounded-xl bg-white p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <b>{b.reason}</b>
+                <span className="chip text-xs">{b.status === "in_pruefung" ? "in Prüfung" : b.status === "widersprochen" ? "widersprochen – ausgeblendet" : b.status}</span>
+              </div>
+              <p className="mt-1 text-ink/80">{b.details}</p>
+              {(b.status === "in_pruefung" || b.status === "freigegeben") && (open === b.id ? (
+                <div className="mt-2 space-y-2">
+                  <textarea className="input min-h-16" maxLength={1000} placeholder="Deine Sicht (mind. 10 Zeichen)" value={text} onChange={(e) => setText(e.target.value)} />
+                  <button className="btn btn-primary !py-1.5 text-xs" disabled={text.trim().length < 10} onClick={() => { object(b.id, text.trim()); setOpen(null); setText(""); }}>Widerspruch absenden</button>
+                </div>
+              ) : (
+                <button className="mt-2 text-xs font-semibold text-magenta" onClick={() => setOpen(b.id)}>Widersprechen</button>
+              ))}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

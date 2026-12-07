@@ -57,7 +57,8 @@ begin
   -- (Art. 17 Abs. 3 lit. e DSGVO); sie sind nur für verifizierte Anbieter:innen sichtbar.
   delete from security_events where account_id = me;
   update provider_profiles set published = false, available_now_until = null, working_hours = '[]', banned_words = '{}',
-    geo_block_cities = '{}', geo_block_countries = '{}', photo_check_submitted_at = null, traits = '{}' where account_id = me;
+    geo_block_cities = '{}', geo_block_countries = '{}', photo_check_submitted_at = null, traits = '{}',
+    emergency_contact_name = null, emergency_contact_phone = null, location = null, headline = null, about = null where account_id = me;
   update reports set reporter_id = null where reporter_id = me;
   update accounts set
     username = 'geloescht_' || substr(replace(me::text, '-', ''), 1, 10),

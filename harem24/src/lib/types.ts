@@ -222,7 +222,7 @@ export interface AuthSession {
 
 export type SecurityEventKind =
   | "login" | "login_failed" | "locked" | "logout" | "timeout" | "logout_all"
-  | "password_changed" | "mfa_enabled" | "mfa_disabled" | "recovery_used" | "data_export" | "registered";
+  | "password_changed" | "mfa_enabled" | "mfa_disabled" | "recovery_used" | "data_export" | "registered" | "kyc_viewed" | "warning_objection";
 
 export interface SecurityEvent {
   id: string;

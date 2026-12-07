@@ -689,7 +689,7 @@ function BlacklistPanel() {
   return (
     <div className="space-y-5">
       <p className="rounded-2xl bg-magenta/5 p-3 text-xs text-ink/80">
-        Nur für verifizierte Anbieter:innen sichtbar. Einträge werden moderiert, enthalten ausschließlich den Plattform-Nutzernamen, werden nach 12 Monaten gelöscht und Betroffene können widersprechen (DSGVO).
+        Nur für verifizierte Anbieter:innen sichtbar. Einträge werden moderiert, enthalten ausschließlich den Plattform-Nutzernamen und werden nach 12 Monaten gelöscht. Deine Meldung bleibt anonym: Andere Anbieter:innen und die betroffene Person sehen nicht, wer gemeldet hat. Betroffene sehen den Inhalt und können widersprechen (DSGVO) – der Eintrag ist dann bis zur erneuten Prüfung ausgeblendet.
       </p>
       <input className="input" placeholder="Kund:in suchen (Nutzername)" value={q} onChange={(e) => setQ(e.target.value)} />
       <ul className="space-y-2">
@@ -702,6 +702,7 @@ function BlacklistPanel() {
                 {e.example && <span className="chip text-muted">Beispiel</span>}
                 {e.status === "in_pruefung" && <span className="chip text-gold">in Prüfung</span>}
                 {e.status === "abgelehnt" && <span className="chip text-muted">abgelehnt</span>}
+                {e.status === "widersprochen" && <span className="chip text-muted">widersprochen – ausgeblendet</span>}
               </span>
             </div>
             <p className="mt-1 text-ink/80">{e.details}</p>

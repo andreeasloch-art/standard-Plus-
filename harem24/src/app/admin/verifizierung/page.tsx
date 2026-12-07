@@ -36,6 +36,15 @@ function AdminQueue() {
   const reports = useStore((s) => s.reports);
   const review = useStore((s) => s.reviewSubmission);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  // Ausweis & Selfie nur nach Zweckangabe; jeder Zugriff landet im Sicherheitsprotokoll der Anbieterin
+  const [kycReason, setKycReason] = useState<Record<string, string>>({});
+  const [kycOpen, setKycOpen] = useState<Record<string, boolean>>({});
+  const openKyc = (subId: string, userId: string) => {
+    const st = useStore.getState();
+    const owner = st.accounts.find((a) => a.user.id === userId);
+    if (owner) st.logSecurity(owner.id, "kyc_viewed");
+    setKycOpen((o) => ({ ...o, [subId]: true }));
+  };
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-4">
@@ -64,7 +73,13 @@ function AdminQueue() {
                 {s.prostSchGNumber && <div>ProstSchG: Nr. {s.prostSchGNumber}, gültig bis {s.prostSchGValidUntil}</div>}
                 <div>Erklärungen: {s.consents.length}/5</div>
               </div>
-              {s.idFront?.startsWith("blob:") && (
+              {s.idFront?.startsWith("blob:") && !kycOpen[s.id] && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-base-2 p-3 text-xs">
+                  <input className="input max-w-xs bg-white" placeholder="Zweck, z. B. Erstprüfung Ausweis" value={kycReason[s.id] ?? ""} onChange={(e) => setKycReason({ ...kycReason, [s.id]: e.target.value.slice(0, 200) })} />
+                  <button className="btn btn-ghost !py-1.5 text-xs" disabled={(kycReason[s.id] ?? "").trim().length < 5} onClick={() => openKyc(s.id, s.userId)}>Unterlagen ansehen (wird protokolliert)</button>
+                </div>
+              )}
+              {s.idFront?.startsWith("blob:") && kycOpen[s.id] && (
                 <div className="mt-3 flex gap-2 overflow-x-auto">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {[s.idFront, s.idBack].map((u, i) => u && <img key={i} src={u} alt="Ausweis" className="h-28 rounded-lg" />)}
@@ -170,7 +185,8 @@ function ModerationExtras() {
                 <span className={cn("chip", b.status === "freigegeben" && "text-emerald-700", b.status === "abgelehnt" && "text-red-600")}>{b.status === "in_pruefung" ? "in Prüfung" : b.status}</span>
               </div>
               <p className="mt-1 text-muted">{b.details}</p>
-              {b.status === "in_pruefung" && (
+              {b.objection && <p className="mt-1 rounded-lg bg-base-2 p-2 text-xs"><b>Widerspruch der betroffenen Person:</b> {b.objection}</p>}
+              {(b.status === "in_pruefung" || b.status === "widersprochen") && (
                 <div className="mt-2 flex gap-2">
                   <button className="btn btn-primary !py-1.5 text-xs" onClick={() => setEntry(b.id, "freigegeben")}>Freigeben (sichtbar für verifizierte Anbieter:innen, 12 Monate)</button>
                   <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => setEntry(b.id, "abgelehnt")}>Ablehnen</button>

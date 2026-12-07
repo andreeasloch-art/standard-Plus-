@@ -171,5 +171,25 @@ await step('Inhalt hochladen → Moderation gibt frei', async () => {
   await pv.goto(B + '/admin/verifizierung'); await pv.waitForTimeout(500); await pv.click('button:text-is("Freigeben")'); await pv.waitForTimeout(200);
   check((await st(pv)).myContent[0].status === 'freigegeben', 'nicht freigegeben');
 });
+await step('Warnhinweis: Betroffene sieht Eintrag ohne Melder:in und widerspricht', async () => {
+  const k2 = await newUser('Berlin', 'kunde_wh');
+  await k2.evaluate(() => { const k = 'harem24-demo'; const x = JSON.parse(localStorage.getItem(k)!); x.state.blacklist = [{ id: 'w1', client: 'kunde_wh', reason: 'Nicht erschienen', details: 'Termin bestätigt und nicht erschienen.', status: 'freigegeben', at: new Date().toISOString() }]; localStorage.setItem(k, JSON.stringify(x)); });
+  await k2.goto(B + '/konto'); await k2.waitForTimeout(500);
+  check(await k2.locator('text=Warnhinweise über dich').count() === 1, 'Bereich fehlt');
+  await k2.click('button:text-is("Widersprechen")'); await k2.fill('textarea[placeholder^="Deine Sicht"]', 'Ich war pünktlich vor Ort.'); await k2.click('button:has-text("Widerspruch absenden")'); await k2.waitForTimeout(200);
+  const s2 = await st(k2);
+  check(s2.blacklist[0].status === 'widersprochen', 'Status ' + s2.blacklist[0].status);
+  check(Object.values(s2.securityLog).flat().some((e: any) => e.kind === 'warning_objection'), 'nicht protokolliert');
+  await k2.context().close(); return 'ausgeblendet bis zur Prüfung';
+});
+await step('Ausweis nur mit Zweck – Zugriff im Protokoll der Anbieterin', async () => {
+  await pv.evaluate(() => { const k = 'harem24-demo'; const x = JSON.parse(localStorage.getItem(k)!); x.state.submissions = [{ id: 's1', userId: x.state.user.id, username: x.state.user.username, submittedAt: new Date().toISOString(), state: 'pending', offers: [], emergencyContact: { name: 'L', phone: '1' }, idFront: 'blob:a', idBack: 'blob:b', consents: [] }]; localStorage.setItem(k, JSON.stringify(x)); });
+  await pv.goto(B + '/admin/verifizierung'); await pv.waitForTimeout(500);
+  check(await pv.locator('img[alt=Ausweis]').count() === 0, 'Ausweis ohne Zweck sichtbar');
+  await pv.fill('input[placeholder^="Zweck"]', 'Erstprüfung Ausweis'); await pv.click('button:has-text("Unterlagen ansehen")'); await pv.waitForTimeout(200);
+  check(await pv.locator('img[alt=Ausweis]').count() === 2, 'Ausweis nach Freigabe nicht sichtbar');
+  const s = await st(pv);
+  check((s.securityLog[s.session.accountId] ?? []).some((e: any) => e.kind === 'kyc_viewed'), 'Zugriff nicht protokolliert');
+});
 console.log(results.join('\n')); console.log('JS-Fehler:', errors.length ? errors : 'keine');
 await b.close();
