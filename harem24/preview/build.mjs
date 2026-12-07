@@ -18,6 +18,7 @@ const js = await build({
   entryPoints: [join(root, "preview/entry.tsx")],
   bundle: true,
   minify: true,
+  charset: "ascii", // Nicht-ASCII als \u-Escapes: läuft auch, wenn die Seite ohne UTF-8-Angabe ausgeliefert wird
   write: false,
   format: "iife",
   target: "es2020",

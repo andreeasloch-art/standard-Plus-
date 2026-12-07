@@ -10,7 +10,7 @@ export function normalize(s: string) {
     .toLowerCase()
     .replace(/ß/g, "ss")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/ae/g, "a")
     .replace(/oe/g, "o")
     .replace(/ue/g, "u")

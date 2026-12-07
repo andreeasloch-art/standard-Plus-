@@ -82,7 +82,7 @@ export function safeNext(next: string | null | undefined) {
 
 /** „München“ → „muenchen“ (URL-Pfade für Stadtseiten) */
 export function citySlug(s: string) {
-  return s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 /** Indexierung durch Suchmaschinen nur, wenn ausdrücklich freigegeben (nie im Demo) */

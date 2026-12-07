@@ -228,20 +228,37 @@ Datenbank: `supabase/migrations/0006_trust_availability_growth.sql`. Tests: `sup
   - `export_my_data()` liefert die Auskunft nach Art. 15/20.
   - `delete_my_account()` erfüllt Art. 17: Es löscht persönliche Daten, anonymisiert das Konto und sperrt den Login. Belege bleiben anonymisiert wegen § 147 AO.
   - `security_events` ist das Sicherheitsprotokoll.
-- **Tests:** `supabase/tests/run.sh` spielt alle Migrationen in ein lokales PostgreSQL ein und probiert die Angriffe durch: Selbst-Verifizierung, Fake-Bewertung, Buchung ohne Zahlung, fremde Daten lesen, Staff ohne 2FA, doppelter Webhook.
+- **Vollständige Auskunft und Löschung (`0007_privacy_completeness.sql`):**
+  - Auskunft und Löschung erfassen auch gespeicherte Suchen, Ausgabenlimit, Kampagnen, Abo-Aktionen, Notfallkontakt, Sicherheits-Check-ins, Anzahlungs-Freigaben, eigene Warnhinweis-Meldungen und das Sicherheitsprotokoll.
+  - Warnhinweise **über** eine Person erscheinen in ihrer Auskunft ohne Melder:in.
+  - `purge_expired_data()` (täglich per pg_cron): Sicherheitsprotokoll nach 12 Monaten, abgelaufene Warnhinweise, Echtheits-Selfies nach 30 Tagen.
+- **Datenschutz für Anbieter:innen (`0008_provider_privacy.sql`):**
+  - **Private Profilspalten** (Notfallkontakt, genauer Standort, Geo-Sperren, Sperrwörter, Selfie-Datum, Gesicht verpixeln) sind per Spaltenrecht für andere nicht lesbar. Die Anbieterin liest sie über `my_provider_private()`.
+  - **Warnliste:** Andere Anbieter:innen sehen nur Inhalte (`warnings_about`), nie die Melder:in. Betroffene sehen Einträge über sich (`warnings_about_me`) und können widersprechen (`object_to_warning`). Ein Eintrag mit Widerspruch ist sofort ausgeblendet.
+  - **KYC:** Der Lesezugriff auf den Bucket ist gesperrt. Dateien gibt es nur über `/api/admin/kyc-file` → `log_kyc_access` (Staff, 2FA, Zweck, Protokoll) → signierte URL mit 60 s Gültigkeit. Die Anbieterin sieht die Zugriffe in ihrer Auskunft.
+  - `purge_kyc_documents(frist)`: Unterlagen gelöschter oder abgelehnter Konten. **Die Frist legt die Rechtsberatung fest.**
+- **Funktionsrechte (`0009_function_privileges.sql`):**
+  - Der Kampagnenzähler läuft nur serverseitig.
+  - Trigger- und Auszahlungsfunktionen sind nicht als RPC aufrufbar.
+- **Tests:** `supabase/tests/run.sh` spielt alle Migrationen in ein lokales PostgreSQL ein und probiert die Angriffe durch:
+  - Selbst-Verifizierung, Fake-Bewertung, Buchung ohne Zahlung, fremde Daten lesen, Staff ohne 2FA, doppelter Webhook.
+  - Private Anbieterdaten lesen, Melder:in herausfinden, KYC ohne Rechte und Löschfristen (`40_…`, `50_…`).
 
 > **Befund beim Test:** In `0001_init.sql` sollte `revoke update (age_verified_at …)` verhindern, dass sich Nutzer:innen selbst als altersgeprüft oder als verifizierte Anbieter:in markieren. Das wirkt in Supabase nicht, weil `authenticated` Rechte auf ganze Tabellen hat. `0005` behebt das per Trigger. Die Tests prüfen es.
 
 ### Datenschutz in der App
 - Konto → **Privatsphäre & Daten:** Online-Status und „Zuletzt gesehen“ verbergen, Anbieterprofil nicht in Suchmaschinen anzeigen.
 - **Daten herunterladen** (JSON, ohne Passwort-Hash und 2FA-Schlüssel) und **Konto löschen**. Beides erfordert eine Bestätigung mit dem Passwort.
+- **Warnhinweise über dich** (Kund:innen): Einträge einsehen und widersprechen, ohne dass die Melder:in angezeigt wird.
+- **Moderation:** Ausweis und Selfie-Video erst nach Angabe eines Zwecks. Jeder Zugriff erscheint im Sicherheitsprotokoll der Anbieterin.
+- **Kampagnen-Links** zählen ohne Cookie und ohne Speicher auf dem Gerät.
 - **Fußzeile auf jeder Seite** und auf der Altersabfrage: Impressum, Datenschutz, AGB, Jugendschutz, Sicherheit, Cookies & Speicher.
 - **Kein Tracking:** keine Analyse- und keine Werbe-Cookies. Schriftarten liegen auf dem eigenen Server. Darum ist kein Cookie-Banner nötig (§ 25 Abs. 2 TDDDG).
 
 ## Vor dem Livebetrieb offen (Checkliste)
 
 **Technik:**
-1. **Supabase-Projekt (Region EU) anlegen,** Migrationen 0001–0005 einspielen und `.env` setzen. Dann prüfen, dass die Middleware greift.
+1. **Supabase-Projekt (Region EU) anlegen,** Migrationen 0001–0009 einspielen und `.env` setzen. Dann prüfen, dass die Middleware greift.
 2. **In Supabase Auth einschalten:**
    - E-Mail-Bestätigung.
    - „Leaked password protection“.
@@ -257,7 +274,7 @@ Datenbank: `supabase/migrations/0006_trust_availability_growth.sql`. Tests: `sup
 5. **AVS-Anbieter (KJM-anerkannt) anbinden:** Start-Route und Webhook setzen `age_verified_at` mit Service-Role.
 6. **Rate-Limit verteilen:** Bei mehreren Server-Instanzen statt Speicher Upstash/Redis verwenden.
 7. **Streaming (LiveKit) mit Token-Ausgabe pro Raum** und serverseitige Wasserzeichen für Bilder und Videos.
-8. **Cron-Jobs** (`sweep_bookings`, `sweep_safety_checkins`) per pg_cron. Dazu ein Lösch-Job für KYC-Dateien nach Ablauf der Frist.
+8. **Cron-Jobs** per pg_cron: `sweep_bookings`, `sweep_safety_checkins`, `purge_expired_data` (täglich) und `purge_kyc_documents('<Frist>')`. Dazu ein Storage-Job, der KYC-Dateien ohne Verweis löscht.
 9. **Externer Penetrationstest vor dem Start,** danach regelmäßig. Dazu Dependabot/`npm audit` in CI.
 
 **Recht & Organisation:**
